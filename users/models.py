@@ -196,6 +196,7 @@ class EntrenamientoDiario(models.Model):
     actualizado_en = models.DateTimeField(auto_now=True)
 
     class Meta:
+        # Evita registrar más de un entrenamiento por grupo y fecha.
         unique_together = ("grupo", "fecha")
         ordering = ["fecha"]
 
