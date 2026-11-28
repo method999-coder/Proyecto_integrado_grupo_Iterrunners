@@ -1379,6 +1379,17 @@ def cumplimiento_hoy(request):
 
 
 def _build_cumplidos_filas(cumplimientos, fecha):
+    """
+    Construye las filas de datos para mostrar cumplimientos realizados.
+    Calcula nombre, resumen de actividades Strava (km, tiempo, ritmo)
+    y lista detallada de actividades individuales.
+    
+    Args:
+        cumplimientos (QuerySet): Cumplimientos con realizada=True.
+        fecha (date): Fecha para filtrar actividades Strava.
+    Returns:
+        list: Lista de diccionarios con datos para el template.
+    """
     def _format_seconds(total_seconds):
         if not total_seconds:
             return "-"
