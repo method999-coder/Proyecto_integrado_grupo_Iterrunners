@@ -50,6 +50,16 @@ class IterPasswordResetConfirmView(PasswordResetConfirmView):
 
 
 def _pick_first(mapping: dict, keys: list[str]):
+    """
+    Busca en un diccionario y devuelve el valor de la primera clave que encuentre.
+    Sirve para extraer datos de APIs que usan nombres variables.
+    
+    Args:
+        mapping (dict): Diccionario de datos.
+        keys (list): Lista de claves a buscar en orden.
+    Returns:
+        Valor encontrado o None.
+    """
     for key in keys:
         value = mapping.get(key)
         if value:
@@ -58,6 +68,15 @@ def _pick_first(mapping: dict, keys: list[str]):
 
 
 def _clean_admin_name(value):
+    """
+    Limpia nombres de ubicaciones quitando prefijos como 'Provincia de' o 'Región de'.
+    Útil para normalizar datos de geolocalización.
+    
+    Args:
+        value (str): Nombre de la ubicación.
+    Returns:
+        str: Nombre limpio o None.
+    """
     if not value:
         return None
 
