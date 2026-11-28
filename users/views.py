@@ -27,7 +27,6 @@ from django.db.models import Count, Max, Q
 import urllib.parse
 import requests
 from django.conf import settings
-from django.utils import timezone
 import math
 from django.utils.dateparse import parse_datetime
 from geopy.geocoders import Nominatim
