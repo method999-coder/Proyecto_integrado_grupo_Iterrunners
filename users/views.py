@@ -2055,6 +2055,16 @@ def eliminar_grupo(request, grupo_id):
 
 @login_required
 def copiar_mes(request):
+    """
+    Copia entrenamientos de un mes/grupo origen a un mes/grupo destino.
+    Solo accesible para staff (Profesor/Admin). Scoped por club.
+    
+    Args:
+        request: Petición HTTP con parámetros GET (grupo, month, year)
+                 y POST (grupo_origen, mes_origen, anio_origen).
+    Returns:
+        HttpResponse: Redirección al calendario actualizado.
+    """
     if not _is_staffish(request.user):
         return _forbidden()
 
