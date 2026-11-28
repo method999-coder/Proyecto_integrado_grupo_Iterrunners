@@ -100,11 +100,38 @@ def _is_staffish(user) -> bool:
 
 
 def _normalize_ritmo_tipo(value):
+    """
+    Normaliza el tipo de ritmo a 'runners' o 'trail'.
+    
+    Si el valor no es válido o está vacío, retorna 'runners' por defecto.
+    Se usa para mantener consistencia en las queries de Ritmo y en los
+    formularios donde el usuario puede ingresar valores inesperados.
+    
+    Args:
+        value (str): Valor del tipo de ritmo (viene del formulario o del perfil).
+        
+    Returns:
+        str: 'runners' o 'trail'.
+    """
     value = (value or "").strip().lower()
     return value if value in {"runners", "trail"} else "runners"
 
 
 def _build_ritmos_resumen(ritmo_actual, tipo_ritmo):
+    """
+    Construye una lista de ritmos objetivo según la modalidad del corredor.
+    
+    Para 'runners': retorna 7 zonas (REG, R1, R2, R3, UL, CA, CAN).
+    Para 'trail': retorna 6 zonas (Z0, Z1, Z2, Z3, Z4, Z5).
+    
+    Args:
+        ritmo_actual (Ritmo): Instancia del modelo Ritmo con los valores min/max.
+        tipo_ritmo (str): 'runners' o 'trail'.
+        
+    Returns:
+        list: Lista de tuplas (zona, min, max) para mostrar en el template.
+              Retorna lista vacía si no hay ritmo actual.
+    """
     if not ritmo_actual:
         return []
 
@@ -591,6 +618,25 @@ def logout_view(request):
 
 @login_required
 def home(request):
+    """
+    Vista principal del dashboard del corredor.
+    
+    Muestra:
+    - Entrenamiento del día (si existe para el grupo del usuario).
+    - Ritmos objetivo según modalidad (runners/trail).
+    - Kilómetros acumulados en la semana (desde Strava).
+    - Cumpleaños de compañeros del mismo club.
+    
+    Comportamientos especiales:
+    - Si STRAVA_ENABLED=True: sincroniza actividades automáticamente cada 3 min.
+    - Si el corredor debe cambiar contraseña (must_change_password), lo redirige.
+    - Auto-marca cumplimientos usando actividades Strava recientes.
+    
+    Contexto del template:
+        perfil, grupo, entreno_hoy, fecha_hoy, es_profesor, es_admin,
+        es_corredor, strava_enabled, strava_conectado, ritmos_resumen,
+        tipo_ritmo_actual, km_semana, cumpleanos_hoy
+    """
     es_profesor = _is_in_group(request.user, "Profesor")
     es_admin = _is_in_group(request.user, "Admin")
     es_corredor = _is_in_group(request.user, "Corredor")
