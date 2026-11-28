@@ -2615,6 +2615,17 @@ def strava_delete_data(request):
 
 @login_required
 def strava_callback(request):
+    """
+    Callback de OAuth de Strava. Procesa el código de autorización.
+    Valida el state (previene CSRF), intercambia el código por tokens
+    y verifica que el athlete_id no esté vinculado a otro perfil.
+    Usa advisory lock en PostgreSQL para evitar race conditions.
+    
+    Args:
+        request: Petición HTTP con parámetros GET (code, state, scope).
+    Returns:
+        HttpResponse: Redirección al home con mensaje de éxito/error.
+    """
     if not settings.STRAVA_ENABLED:
         return redirect("home")
 
