@@ -170,6 +170,7 @@ class Ritmo(models.Model):
 
 
 class EntrenamientoDiario(models.Model):
+    """Registra los entrenamientos diarios planificados para cada grupo."""
     MODALIDAD_CHOICES = [
         ("runners", "Runners"),
         ("trail", "Trail"),
