@@ -1272,6 +1272,16 @@ def gestion_calendarios(request):
 
 @login_required
 def cumplimiento_hoy(request):
+    """
+    Muestra el estado de cumplimiento de todos los grupos para una fecha específica.
+    Lista corredores, si realizaron el entreno y calcula totales.
+    Filtra por club para no-superusers.
+    
+    Args:
+        request: Petición HTTP con parámetros GET (fecha, grupo).
+    Returns:
+        HttpResponse: Renderiza cumplimiento_hoy.html con los datos.
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para ver el cumplimiento.")
 
