@@ -2739,6 +2739,17 @@ def strava_activities_runner_detail(request, perfil_id):
 
 @login_required
 def actividad(request):
+    """
+    Muestra las actividades recientes de Strava del corredor.
+    Si Strava está desactivado, redirige al home.
+    Sincroniza las últimas actividades y marca cumplimientos automáticamente.
+    Prioriza actividades 'TrailRun' si el corredor es de modalidad trail.
+    
+    Args:
+        request: Petición HTTP.
+    Returns:
+        HttpResponse: Renderiza actividad.html con las últimas 30 actividades.
+    """
     # INICIO - Bloqueo de Strava en desarrollo
     if not settings.STRAVA_ENABLED:
         logger.info("Consulta de actividades de Strava desactivada")
