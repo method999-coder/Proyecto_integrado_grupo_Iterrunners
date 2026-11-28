@@ -21,6 +21,7 @@ from django.urls import reverse_lazy, path, include
 from users import views as user_views
 
 urlpatterns = [
+    # Configuración del Service Worker
     path(
         "service-worker.js",
         TemplateView.as_view(
@@ -29,8 +30,12 @@ urlpatterns = [
         ),
         name="service_worker",
     ),
+
+    # Autenticación y gestión de sesiones
     path("accounts/logout/", user_views.logout_view, name="logout"),
     path("accounts/login/", auth_views.LoginView.as_view(), name="login"),
+
+    # Solicitud de recuperación de contraseña mediante correo electrónico
     path(
         "accounts/password_reset/",
         auth_views.PasswordResetView.as_view(
@@ -41,6 +46,8 @@ urlpatterns = [
         ),
         name="password_reset",
     ),
+
+    # Confirmación del envío del correo de recuperación
     path(
         "accounts/password_reset/done/",
         auth_views.PasswordResetDoneView.as_view(
@@ -48,11 +55,15 @@ urlpatterns = [
         ),
         name="password_reset_done",
     ),
+
+    # Restablecimiento de contraseña mediante identificador y token
     path(
         "accounts/reset/<uidb64>/<token>/",
         user_views.IterPasswordResetConfirmView.as_view(),
         name="password_reset_confirm",
     ),
+
+    # Confirmación del restablecimiento de contraseña
     path(
         "accounts/reset/done/",
         auth_views.PasswordResetCompleteView.as_view(
@@ -60,6 +71,10 @@ urlpatterns = [
         ),
         name="password_reset_complete",
     ),
+
+    # Panel de administración de Django
     path("admin/", admin.site.urls),
+
+    # Rutas de las funcionalidades principales de Iterrunners
     path("", include("users.urls")),
 ]
