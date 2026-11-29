@@ -120,6 +120,11 @@ class Perfil(models.Model):
 
 
 class Ritmo(models.Model):
+    """Guarda los ritmos y zonas de entrenamiento de un usuario obtenidos de un test.
+       Cada par ``*_min``/``*_max`` define un rango de ritmo (REG, R1, R2, R3, UL, CA y CAN).
+        En modalidad trail, la vista muestra estos mismos rangos como zonas Z0 a Z5.
+    """
+
     TIPO_CHOICES = [
         ("runners", "Runners"),
         ("trail", "Trail"),
@@ -205,6 +210,8 @@ class EntrenamientoDiario(models.Model):
 
 
 class EntrenamientoRecurso(models.Model):
+    """Material de apoyo ya sea video, documento, algun link de apoyo asociado a un entrenamiento diario. >:3 """
+
     TIPO_CHOICES = [
         ("video", "Video"),
         ("documento", "Documento"),
