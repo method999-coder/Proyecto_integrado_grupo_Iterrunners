@@ -27,7 +27,6 @@ from django.db.models import Count, Max, Q
 import urllib.parse
 import requests
 from django.conf import settings
-from django.utils import timezone
 import math
 from django.utils.dateparse import parse_datetime
 from geopy.geocoders import Nominatim
@@ -50,6 +49,16 @@ class IterPasswordResetConfirmView(PasswordResetConfirmView):
 
 
 def _pick_first(mapping: dict, keys: list[str]):
+    """
+    Busca en un diccionario y devuelve el valor de la primera clave que encuentre.
+    Sirve para extraer datos de APIs que usan nombres variables.
+    
+    Args:
+        mapping (dict): Diccionario de datos.
+        keys (list): Lista de claves a buscar en orden.
+    Returns:
+        Valor encontrado o None.
+    """
     for key in keys:
         value = mapping.get(key)
         if value:
@@ -58,6 +67,15 @@ def _pick_first(mapping: dict, keys: list[str]):
 
 
 def _clean_admin_name(value):
+    """
+    Limpia nombres de ubicaciones quitando prefijos como 'Provincia de' o 'Región de'.
+    Útil para normalizar datos de geolocalización.
+    
+    Args:
+        value (str): Nombre de la ubicación.
+    Returns:
+        str: Nombre limpio o None.
+    """
     if not value:
         return None
 
@@ -100,11 +118,38 @@ def _is_staffish(user) -> bool:
 
 
 def _normalize_ritmo_tipo(value):
+    """
+    Normaliza el tipo de ritmo a 'runners' o 'trail'.
+    
+    Si el valor no es válido o está vacío, retorna 'runners' por defecto.
+    Se usa para mantener consistencia en las queries de Ritmo y en los
+    formularios donde el usuario puede ingresar valores inesperados.
+    
+    Args:
+        value (str): Valor del tipo de ritmo (viene del formulario o del perfil).
+        
+    Returns:
+        str: 'runners' o 'trail'.
+    """
     value = (value or "").strip().lower()
     return value if value in {"runners", "trail"} else "runners"
 
 
 def _build_ritmos_resumen(ritmo_actual, tipo_ritmo):
+    """
+    Construye una lista de ritmos objetivo según la modalidad del corredor.
+    
+    Para 'runners': retorna 7 zonas (REG, R1, R2, R3, UL, CA, CAN).
+    Para 'trail': retorna 6 zonas (Z0, Z1, Z2, Z3, Z4, Z5).
+    
+    Args:
+        ritmo_actual (Ritmo): Instancia del modelo Ritmo con los valores min/max.
+        tipo_ritmo (str): 'runners' o 'trail'.
+        
+    Returns:
+        list: Lista de tuplas (zona, min, max) para mostrar en el template.
+              Retorna lista vacía si no hay ritmo actual.
+    """
     if not ritmo_actual:
         return []
 
@@ -591,6 +636,25 @@ def logout_view(request):
 
 @login_required
 def home(request):
+    """
+    Vista principal del dashboard del corredor.
+    
+    Muestra:
+    - Entrenamiento del día (si existe para el grupo del usuario).
+    - Ritmos objetivo según modalidad (runners/trail).
+    - Kilómetros acumulados en la semana (desde Strava).
+    - Cumpleaños de compañeros del mismo club.
+    
+    Comportamientos especiales:
+    - Si STRAVA_ENABLED=True: sincroniza actividades automáticamente cada 3 min.
+    - Si el corredor debe cambiar contraseña (must_change_password), lo redirige.
+    - Auto-marca cumplimientos usando actividades Strava recientes.
+    
+    Contexto del template:
+        perfil, grupo, entreno_hoy, fecha_hoy, es_profesor, es_admin,
+        es_corredor, strava_enabled, strava_conectado, ritmos_resumen,
+        tipo_ritmo_actual, km_semana, cumpleanos_hoy
+    """
     es_profesor = _is_in_group(request.user, "Profesor")
     es_admin = _is_in_group(request.user, "Admin")
     es_corredor = _is_in_group(request.user, "Corredor")
@@ -1207,6 +1271,16 @@ def gestion_calendarios(request):
 
 @login_required
 def cumplimiento_hoy(request):
+    """
+    Muestra el estado de cumplimiento de todos los grupos para una fecha específica.
+    Lista corredores, si realizaron el entreno y calcula totales.
+    Filtra por club para no-superusers.
+    
+    Args:
+        request: Petición HTTP con parámetros GET (fecha, grupo).
+    Returns:
+        HttpResponse: Renderiza cumplimiento_hoy.html con los datos.
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para ver el cumplimiento.")
 
@@ -1304,6 +1378,17 @@ def cumplimiento_hoy(request):
 
 
 def _build_cumplidos_filas(cumplimientos, fecha):
+    """
+    Construye las filas de datos para mostrar cumplimientos realizados.
+    Calcula nombre, resumen de actividades Strava (km, tiempo, ritmo)
+    y lista detallada de actividades individuales.
+    
+    Args:
+        cumplimientos (QuerySet): Cumplimientos con realizada=True.
+        fecha (date): Fecha para filtrar actividades Strava.
+    Returns:
+        list: Lista de diccionarios con datos para el template.
+    """
     def _format_seconds(total_seconds):
         if not total_seconds:
             return "-"
@@ -1990,6 +2075,16 @@ def eliminar_grupo(request, grupo_id):
 
 @login_required
 def copiar_mes(request):
+    """
+    Copia entrenamientos de un mes/grupo origen a un mes/grupo destino.
+    Solo accesible para staff (Profesor/Admin). Scoped por club.
+    
+    Args:
+        request: Petición HTTP con parámetros GET (grupo, month, year)
+                 y POST (grupo_origen, mes_origen, anio_origen).
+    Returns:
+        HttpResponse: Redirección al calendario actualizado.
+    """
     if not _is_staffish(request.user):
         return _forbidden()
 
@@ -2519,6 +2614,17 @@ def strava_delete_data(request):
 
 @login_required
 def strava_callback(request):
+    """
+    Callback de OAuth de Strava. Procesa el código de autorización.
+    Valida el state (previene CSRF), intercambia el código por tokens
+    y verifica que el athlete_id no esté vinculado a otro perfil.
+    Usa advisory lock en PostgreSQL para evitar race conditions.
+    
+    Args:
+        request: Petición HTTP con parámetros GET (code, state, scope).
+    Returns:
+        HttpResponse: Redirección al home con mensaje de éxito/error.
+    """
     if not settings.STRAVA_ENABLED:
         return redirect("home")
 
@@ -2633,6 +2739,17 @@ def strava_activities_runner_detail(request, perfil_id):
 
 @login_required
 def actividad(request):
+    """
+    Muestra las actividades recientes de Strava del corredor.
+    Si Strava está desactivado, redirige al home.
+    Sincroniza las últimas actividades y marca cumplimientos automáticamente.
+    Prioriza actividades 'TrailRun' si el corredor es de modalidad trail.
+    
+    Args:
+        request: Petición HTTP.
+    Returns:
+        HttpResponse: Renderiza actividad.html con las últimas 30 actividades.
+    """
     # INICIO - Bloqueo de Strava en desarrollo
     if not settings.STRAVA_ENABLED:
         logger.info("Consulta de actividades de Strava desactivada")

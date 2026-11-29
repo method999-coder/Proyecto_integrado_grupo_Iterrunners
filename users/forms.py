@@ -5,6 +5,15 @@ from django.contrib.auth.models import User
 
 
 def _resolve_form_user_club(user):
+    """
+    Obtiene el club del usuario desde su perfil o grupo.
+    Se usa para filtrar formularios según el club del usuario.
+    
+    Args:
+        user: Instancia de User de Django.
+    Returns:
+        Club or None: Club del usuario o None.
+    """
     try:
         perfil = getattr(user, "perfil", None)
         if perfil:
@@ -19,6 +28,15 @@ def _resolve_form_user_club(user):
 
 
 def _scope_grupo_field(form, user=None, user_club=None):
+     """
+    Filtra el campo 'grupo' del formulario según el club del usuario.
+    Los superusers ven todos los grupos, los demás solo los de su club.
+    
+    Args:
+        form: Instancia del formulario Django.
+        user: Instancia de User de Django.
+        user_club: Club del usuario (opcional, se resuelve si no se pasa).
+    """
     if user_club is None and user is not None:
         user_club = _resolve_form_user_club(user)
 
@@ -30,8 +48,8 @@ def _scope_grupo_field(form, user=None, user_club=None):
         form.fields["grupo"].queryset = Grupo.objects.none()
 
 
-# Formulario para agregar/editar carreras manuales
 class CarreraManualForm(forms.ModelForm):
+    """Formulario para agregar/editar carreras manuales del corredor."""
     class Meta:
         model = CarreraManual
         fields = ["fecha", "distancia_m", "tiempo"]
@@ -42,6 +60,10 @@ class CarreraManualForm(forms.ModelForm):
 
 
 class CrearCorredorForm(forms.Form):
+    """
+    Formulario para crear un nuevo corredor.
+    Incluye validación de username único y filtro de grupos por club.
+    """
     username = forms.CharField(max_length=150, label="Nombre de usuario")
     first_name = forms.CharField(max_length=150, required=False, label="Nombre")
     last_name = forms.CharField(max_length=150, required=False, label="Apellido")
@@ -63,6 +85,7 @@ class CrearCorredorForm(forms.Form):
     )
 
     def clean_username(self):
+        """Valida que el username no esté ya registrado."""
         username = self.cleaned_data["username"].strip()
         if User.objects.filter(username=username).exists():
             raise forms.ValidationError("Ese nombre de usuario ya existe.")
@@ -76,6 +99,7 @@ class CrearCorredorForm(forms.Form):
 
 
 class EditarCorredorForm(forms.Form):
+    """Formulario para editar datos de un corredor existente."""
     first_name = forms.CharField(max_length=150, required=False, label="Nombre")
     last_name = forms.CharField(max_length=150, required=False, label="Apellido")
     fecha_nacimiento = forms.DateField(
@@ -102,6 +126,7 @@ class EditarCorredorForm(forms.Form):
 
 
 class RitmoForm(forms.ModelForm):
+    """Formulario para crear/editar controles de ritmo del corredor."""
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         # HTML5 date inputs require YYYY-MM-DD to display existing value.
@@ -116,6 +141,7 @@ class RitmoForm(forms.ModelForm):
 
 
 class GrupoForm(forms.ModelForm):
+    """Formulario para crear/editar grupos de entrenamiento."""
     class Meta:
         model = Grupo
         fields = ["nombre", "descripcion"]
@@ -126,6 +152,7 @@ class GrupoForm(forms.ModelForm):
 
 
 class EntrenamientoDiarioForm(forms.ModelForm):
+    """Formulario para crear/editar entrenamientos diarios del calendario."""
     class Meta:
         model = EntrenamientoDiario
         fields = ["modalidad", "tipo", "titulo", "descripcion"]
@@ -135,6 +162,7 @@ class EntrenamientoDiarioForm(forms.ModelForm):
 
 
 class EntrenamientoRecursoForm(forms.ModelForm):
+    """Formulario para agregar recursos (links, videos) a un entrenamiento."""
     class Meta:
         model = EntrenamientoRecurso
         fields = ["titulo", "url", "tipo", "orden"]
