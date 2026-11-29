@@ -55,19 +55,7 @@ class Grupo(models.Model):
 
 
 class Perfil(models.Model):
-    """Datos de Iter Runners asociados a cada usuario de Django.
-
-    Cada ``User`` tiene un único perfil, que se crea automáticamente al crear
-    el usuario (ver ``users/signals.py``). El perfil define:
-
-    - ``rol``: Corredor, Profesor o Administrador.
-    - ``club`` y ``grupo``: a qué club y grupo de entrenamiento pertenece.
-      Si tiene grupo, el club se toma siempre del grupo.
-    - Datos deportivos: meta actual, mejor marca y modalidad de ritmo.
-    - ``must_change_password``: obliga a cambiar la contraseña inicial.
-    - ``last_seen``: última actividad, actualizada por el middleware.
-    - Campos ``strava_*``: credenciales de la conexión con Strava.
-    """
+    """Gestiona los datos personales, deportivos, roles y vinculación con Strava de cada usuario."""
 
     ROL_CHOICES = [
         ("corredor", "Corredor"),
@@ -75,13 +63,15 @@ class Perfil(models.Model):
         ("admin", "Administrador"),
     ]
     
-     # Relación uno a uno con el usuario; al eliminar la cuenta se elimina su perfil.
+    # Relación uno a uno con el usuario; al eliminar la cuenta se elimina su perfil.
 
     usuario = models.OneToOneField(User, on_delete=models.CASCADE)
     nombre = models.CharField(max_length=100)
     apellido = models.CharField(max_length=100, blank=True, default="")
     fecha_nacimiento = models.DateField(null=True, blank=True)
     rol = models.CharField(max_length=20, choices=ROL_CHOICES)
+    
+    # Grupo de entrenamiento asignado al perfil.
 
     grupo = models.ForeignKey(Grupo, on_delete=models.SET_NULL, null=True, blank=True)
     club = models.ForeignKey(Club, on_delete=models.SET_NULL, null=True, blank=True, related_name="perfiles")
@@ -96,15 +86,12 @@ class Perfil(models.Model):
         ("trail", "Trail"),
     ]
     modalidad_ritmo = models.CharField(max_length=20, choices=MODALIDAD_RITMO_CHOICES, default="runners")
+    
 
     @staticmethod
     def role_from_user(user):
-        """Deduce el rol a partir de los grupos de permisos de Django.
-
-        Devuelve ``"admin"`` si el usuario es superusuario o pertenece al grupo
-        "Admin", ``"profesor"`` si pertenece al grupo "Profesor" y
-        ``"corredor"`` en cualquier otro caso (o si no hay usuario).
-        """
+        """Determina el rol del usuario según sus permisos en Django."""
+        
         if not user:
             return "corredor"
         if user.is_superuser or user.groups.filter(name="Admin").exists():
@@ -114,11 +101,7 @@ class Perfil(models.Model):
         return "corredor"
 
     def save(self, *args, **kwargs):
-        """Guarda el perfil completando el club y el rol cuando corresponde.
-
-        - Si el perfil tiene grupo con club, copia ese club al perfil.
-        - Si no tiene rol, lo calcula con ``role_from_user``.
-        """
+        """Sincroniza el club con el grupo asignado y determina el rol si está vacío."""
         if self.grupo_id and self.grupo and self.grupo.club_id:
             self.club = self.grupo.club
         if not self.rol:
@@ -187,6 +170,7 @@ class Ritmo(models.Model):
 
 
 class EntrenamientoDiario(models.Model):
+    """Registra los entrenamientos diarios planificados para cada grupo."""
     MODALIDAD_CHOICES = [
         ("runners", "Runners"),
         ("trail", "Trail"),
@@ -212,6 +196,7 @@ class EntrenamientoDiario(models.Model):
     actualizado_en = models.DateTimeField(auto_now=True)
 
     class Meta:
+        # Evita registrar más de un entrenamiento por grupo y fecha.
         unique_together = ("grupo", "fecha")
         ordering = ["fecha"]
 
