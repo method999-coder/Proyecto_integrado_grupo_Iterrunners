@@ -238,6 +238,10 @@ class EntrenamientoRecurso(models.Model):
         return f"{self.entrenamiento} - {self.titulo}"
 
 class StravaActividad(models.Model):
+    """Actividad deportiva importada desde Strava para un perfil.
+       Se identifica por ``strava_id`` (único) para no duplicar actividades al sincronizar.
+       Sus propiedades formatean los datos para mostrarlos (distancia, tiempo, ritmo, velocidad, ubicación).
+    """
     perfil = models.ForeignKey("Perfil", on_delete=models.CASCADE, related_name="strava_actividades")
 
     # Id único de Strava para esa actividad
@@ -315,10 +319,12 @@ class StravaActividad(models.Model):
     @property
     def is_trail(self):
         return self.activity_kind in {"TrailRun"}
+    """Indica si la actividad es de trail (TrailRun)."""
 
     @property
     def is_ride(self):
         return self.activity_kind in {"Ride", "VirtualRide", "EBikeRide", "MountainBikeRide", "GravelRide", "Handcycle"}
+    """Indica si la actividad es de ciclismo."""
 
     @property
     def speed_kmh(self):
@@ -326,6 +332,7 @@ class StravaActividad(models.Model):
             return "-"
         kmh = (float(self.distance_m) / float(self.moving_time_s)) * 3.6
         return f"{kmh:.1f} km/h"
+    """Velocidad promedio en km/h, o "-" si no hay datos."""
 
     @property
     def elev_gain_text(self):
@@ -358,6 +365,9 @@ class StravaActividad(models.Model):
 
 
 class CumplimientoEntrenamiento(models.Model):
+    """Registra si un corredor realizó un entrenamiento planificado en una fecha.
+     Puede marcarse a mano o automáticamente desde Strava. Es único por perfil, entrenamiento y fecha.
+     """
 
     perfil = models.ForeignKey("Perfil", on_delete=models.CASCADE, related_name="cumplimientos")
     entrenamiento = models.ForeignKey(
@@ -384,6 +394,8 @@ class CumplimientoEntrenamiento(models.Model):
         ordering = ["-fecha", "-updated_at"]
 
     def save(self, *args, **kwargs):
+        """Toma la fecha del entrenamiento y ajusta realizada_at según el estado de realizada. >:b"""
+        
         if self.entrenamiento_id:
             self.fecha = self.entrenamiento.fecha
         if self.realizada and not self.realizada_at:
@@ -400,6 +412,7 @@ class CumplimientoEntrenamiento(models.Model):
 # --- Historial manual de carreras ---
 # (Definir SIEMPRE después de todas las importaciones y modelos)
 class CarreraManual(models.Model):
+    """Carrera registrada a mano por el corredor EJ:3000 m, 5K, 10K, 21K o 42K con su tiempo."""
     DISTANCIA_CHOICES = [
         (3000, "3000m"),
         (5000, "5K"),
