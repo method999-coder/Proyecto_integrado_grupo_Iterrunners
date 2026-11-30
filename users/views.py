@@ -1878,6 +1878,11 @@ def asignar_grupo(request, perfil_id):
 
 @login_required
 def crear_ritmo(request, perfil_id):
+    """
+    Permite al profesor/admin registrar un nuevo control de ritmo para un corredor.
+    Muestra el historial de ritmos anteriores y el actual.
+    Solo accesible para staff.
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para ingresar ritmos.")
 
