@@ -28,7 +28,7 @@ def _resolve_form_user_club(user):
 
 
 def _scope_grupo_field(form, user=None, user_club=None):
-     """
+    """
     Filtra el campo 'grupo' del formulario según el club del usuario.
     Los superusers ven todos los grupos, los demás solo los de su club.
     

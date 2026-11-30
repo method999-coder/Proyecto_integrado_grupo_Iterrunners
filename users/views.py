@@ -2332,6 +2332,16 @@ def _pct(realizadas: int, planificadas: int) -> int:
 
 @login_required
 def estadisticas(request):
+    """
+    Dashboard de estadísticas del corredor.
+    Muestra cumplimiento semanal/mensual y volumen de entrenamiento
+    (km, tiempo, elevación, ritmo) desde Strava.
+    
+    Args:
+        request: Petición HTTP con parámetros GET (week_start, month).
+    Returns:
+        HttpResponse: Renderiza estadisticas.html con los cálculos.
+    """
     es_corredor = _is_in_group(request.user, "Corredor")
     es_admin = request.user.is_superuser or _is_in_group(request.user, "Admin")
     puede_ver_estadisticas = es_corredor or es_admin
