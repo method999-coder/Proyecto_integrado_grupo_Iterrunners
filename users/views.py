@@ -1930,7 +1930,10 @@ def crear_ritmo(request, perfil_id):
 
 @login_required
 def editar_ritmo(request, perfil_id, ritmo_id):
-    # Allow professors/admins to edit a ritmo
+    """
+    Permite al profesor/admin modificar un control de ritmo existente.
+    Solo accesible para staff. Scoped por club.
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para editar controles.")
 
