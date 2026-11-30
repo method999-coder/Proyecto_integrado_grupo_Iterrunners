@@ -1966,6 +1966,10 @@ def editar_ritmo(request, perfil_id, ritmo_id):
 
 @login_required
 def eliminar_ritmo(request, perfil_id, ritmo_id):
+    """
+    Permite al profesor/admin borrar un control de ritmo.
+    Solo acepta peticiones POST y está restringido a staff.
+    """
     if request.method != "POST":
         return _forbidden("Método no permitido.")
 
