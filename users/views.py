@@ -1990,6 +1990,10 @@ def eliminar_ritmo(request, perfil_id, ritmo_id):
 
 @login_required
 def gestion_grupos(request):
+    """
+    Muestra la lista de grupos de entrenamiento para profesores y admins.
+    Filtra los grupos por club si el usuario no es superusuario.
+    """
     es_profesor = request.user.groups.filter(name="Profesor").exists()
     es_admin_funcional = request.user.groups.filter(name="Admin").exists()
 
