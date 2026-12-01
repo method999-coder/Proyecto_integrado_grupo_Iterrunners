@@ -46,13 +46,11 @@
           <span class="badge muted">
               Strava: Conectado ✅
           </span>
-        {# INICIO - Ocultar vinculación cuando Strava está desactivado #}
         {% elif strava_enabled %}
           <a href="{% url 'strava_login' %}" class="badge" style="text-decoration:none;">
             Conectar Strava
           </a>
         {% endif %}
-        {# FIN - Ocultar vinculación cuando Strava está desactivado #}
 
       </div>
     </div>
@@ -77,12 +75,10 @@
       const m = document.getElementById('birthdayModal');
       if (!m) return;
       m.removeAttribute('hidden');
-      // Robust close: button inline onclick + overlay click
+      {# El fondo también permite cerrar el aviso de cumpleaños. #}
       try{
         m.addEventListener('click', function(e){ if (e.target === m) m.style.display='none'; });
-      }catch(e){/* ignore */}
-      // opcional: cerrar automáticamente
-      // setTimeout(()=> m.setAttribute('hidden',''), 8000);
+      }catch(e){}
     })();
   </script>
 
@@ -166,14 +162,12 @@
     <div class="label">Calendario de entrenamiento</div>
   </a>
 
-  {# INICIO - Ocultar la consulta en vivo cuando Strava está desactivado #}
   {% if strava_enabled %}
   <a class="card-action" href="{% url 'actividad' %}">
     <div class="icon">🏃</div>
     <div class="label">Actividad</div>
   </a>
   {% endif %}
-  {# FIN - Ocultar la consulta en vivo cuando Strava está desactivado #}
 
   <a class="card-action" href="{% url 'estadisticas' %}">
     <div class="icon">📊</div>

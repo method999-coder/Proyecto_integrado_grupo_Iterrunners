@@ -541,7 +541,7 @@ def _geocode_location(lat, lng):
         return None, None, None
     
     try:
-        # Nominatim requiere rate limiting (max 1 request/segundo)
+        # Limita las consultas a Nominatim a una por segundo.
         time.sleep(1.1)  # Esperar 1.1 segundos entre requests
 
         location = _GEOCODER.reverse(
@@ -1086,7 +1086,7 @@ def actividad_usuarios(request):
 
     grupos = Grupo.objects.all().order_by("nombre")
 
-    # if not superuser, scope lists to the user's club
+    # Limita las listas al club del usuario cuando no es superusuario.
     user_club = None
     if not is_super:
         perfil_self = Perfil.objects.filter(usuario=request.user).select_related("club", "grupo__club").first()
@@ -1702,7 +1702,6 @@ def crear_corredor(request):
             perfil.nombre = nombre or user.username
             perfil.rol = "corredor"
 
-            # Si tu Perfil NO tiene apellido/correo, borra estas 2 líneas:
             perfil.apellido = apellido
             perfil.correo = email
             perfil.club = club
@@ -1925,7 +1924,6 @@ def crear_ritmo(request, perfil_id):
 
 @login_required
 def editar_ritmo(request, perfil_id, ritmo_id):
-    # Allow professors/admins to edit a ritmo
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para editar controles.")
 
@@ -1996,7 +1994,7 @@ def gestion_grupos(request):
         .order_by("nombre")
     )
 
-    # scope grupos by club for non-superusers
+    # Para usuarios que no son superusuarios, lista únicamente los grupos de su club.
     if not request.user.is_superuser:
         user_club = _resolve_user_club(request.user)
         grupos = grupos.filter(club=user_club) if user_club else grupos.none()
@@ -2192,7 +2190,6 @@ def copiar_mes(request):
         if meses_ordenados:
             meses_por_grupo[g.id] = meses_ordenados
 
-    # Formatear para el template
     meses_opciones = []
     meses_nombres = ["", "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", 
                      "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
@@ -2343,7 +2340,7 @@ def estadisticas(request):
         .first()
     )
 
-    # Si no tiene rol habilitado, o no hay perfil/grupo, mostramos template con mensaje
+    # Muestra el estado vacío si falta el rol, el perfil o el grupo.
     if not perfil or not puede_ver_estadisticas:
         return render(request, "users/estadisticas.html", {
             "perfil": perfil,

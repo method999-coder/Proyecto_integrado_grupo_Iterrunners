@@ -274,8 +274,7 @@
     })();
 
     (function () {
-        // Encadena zonas: el inicio (Max mostrado) de la siguiente zona
-        // toma por defecto el cierre (Min mostrado) de la zona anterior.
+        {# El límite final de una zona se sugiere como inicio de la siguiente si está vacío. #}
         const links = [
             { from: "id_reg_max", to: "id_r1_min" },
             { from: "id_r1_max", to: "id_r2_min" },
@@ -299,10 +298,8 @@
             const targetInput = document.getElementById(link.to);
             if (!sourceInput || !targetInput) return;
 
-            // Al cargar, completa solo si destino está vacío.
             syncIfEmpty(sourceInput, targetInput);
 
-            // Al editar, vuelve a sugerir sin pisar valores existentes.
             sourceInput.addEventListener("change", function () {
                 syncIfEmpty(sourceInput, targetInput);
             });

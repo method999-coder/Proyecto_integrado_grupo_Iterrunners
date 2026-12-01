@@ -13,9 +13,7 @@ def crear_perfil(sender, instance, created, **kwargs):
                 "rol": Perfil.role_from_user(instance),
             }
         )
-        # Ensure every newly created user has an explicit club when possible.
-        # Prefer the most recently created club so tests that create a club
-        # just before creating a user receive that club.
+        # Si el perfil carece de club, asigna el último club creado.
         if not perfil.club:
             default_club = Club.objects.order_by("-id").first()
             if default_club:

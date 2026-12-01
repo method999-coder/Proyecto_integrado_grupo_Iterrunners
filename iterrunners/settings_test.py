@@ -1,4 +1,4 @@
-"""Settings for the isolated local test suite."""
+"""Configuración aislada para las pruebas locales."""
 
 from .settings import *  # noqa: F403
 

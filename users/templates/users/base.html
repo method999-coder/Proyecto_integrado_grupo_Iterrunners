@@ -40,7 +40,7 @@
 
     const normalizePath = (path) => (path || "/").replace(/\/+$/, "") || "/";
 
-    // Same-path navigation (only query/hash changes) should replace history entries on mobile.
+    {# En móvil, los cambios de consulta o fragmento sustituyen la entrada actual del historial. #}
     document.addEventListener(
       "click",
       function (event) {
@@ -74,7 +74,7 @@
       true
     );
 
-    // Apply the same history behavior to GET forms posting to the same path.
+    {# Los formularios GET de la misma ruta también sustituyen la entrada del historial. #}
     document.addEventListener("submit", function (event) {
       const form = event.target;
       if (!(form instanceof HTMLFormElement)) return;

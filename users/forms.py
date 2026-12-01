@@ -129,7 +129,7 @@ class RitmoForm(forms.ModelForm):
     """Formulario para crear/editar controles de ritmo del corredor."""
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # HTML5 date inputs require YYYY-MM-DD to display existing value.
+        # El campo de fecha usa YYYY-MM-DD tanto para mostrar como para leer el valor.
         self.fields["fecha"].input_formats = ["%Y-%m-%d"]
 
     class Meta:

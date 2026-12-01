@@ -61,7 +61,7 @@ function toggleMenu(btn) {
   const dropdown = menu.querySelector('.action-dropdown');
   dropdown.classList.toggle('active');
   
-  // Cerrar si hace click fuera
+  {# Cierra el menú al pulsar fuera. #}
   document.addEventListener('click', function(e) {
     if (!menu.contains(e.target)) {
       dropdown.classList.remove('active');

@@ -1,9 +1,9 @@
 import os, django, json, sys
-# Ensure project root is on sys.path so Django settings can be imported
+# Añade la raíz del proyecto a sys.path para cargar los ajustes de Django.
 if '__file__' in globals():
     project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 else:
-    # When piping into manage.py shell, __file__ may not be defined; fall back to cwd
+    # Usa el directorio actual si manage.py shell no define __file__.
     project_root = os.path.abspath(os.path.join(os.getcwd(), ''))
 if project_root not in sys.path:
     sys.path.insert(0, project_root)
@@ -48,7 +48,7 @@ for c in cc:
         break
 out['mismatches_sample'] = mismatches
 
-# Some example Strava actividad counts per perfil
+# Lista los perfiles con más actividades guardadas.
 sa = list(StravaActividad.objects.values('perfil_id').annotate(count=Count('id')).order_by('-count')[:20])
 out['strava_counts_top'] = sa
 

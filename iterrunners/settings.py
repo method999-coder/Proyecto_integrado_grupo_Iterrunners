@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
+# Usa BASE_DIR como raíz de las rutas del proyecto.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
@@ -49,13 +49,13 @@ def _env_list(key: str, default: str = "") -> list[str]:
 _load_dotenv(BASE_DIR / ".env")
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
+# Ajustes iniciales para desarrollo.
+# https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
+# Mantén la clave secreta de producción fuera del código.
 SECRET_KEY = os.getenv("SECRET_KEY", "django-insecure-change-this-in-production")
 
-# SECURITY WARNING: don't run with debug turned on in production!
+# Desactiva la depuración en producción.
 DEBUG = _env_bool("DEBUG", True)
 
 if not DEBUG and SECRET_KEY == "django-insecure-change-this-in-production":
@@ -83,7 +83,7 @@ if not DEBUG:
     SECURE_REFERRER_POLICY = "same-origin"
 
 
-# Application definition
+# Aplicaciones y middleware.
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -131,7 +131,7 @@ TEMPLATES = [
 WSGI_APPLICATION = 'iterrunners.wsgi.application'
 
 
-# Database
+# Base de datos.
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
 # INICIO - Base de datos PostgreSQL académica (Supabase)
@@ -154,7 +154,7 @@ DATABASES = {
 
 
 
-# Password validation
+# Validación de contraseñas.
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -173,7 +173,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 
-# Internationalization
+# Idioma y zona horaria.
 # https://docs.djangoproject.com/en/6.0/topics/i18n/
 
 LANGUAGE_CODE = 'es'
@@ -185,7 +185,7 @@ USE_I18N = True
 USE_TZ = True
 
 
-# Static files (CSS, JavaScript, Images)
+# Archivos estáticos: CSS, JavaScript e imágenes.
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 

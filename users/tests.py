@@ -583,7 +583,7 @@ class CriticalViewsTests(TestCase):
 		self.assertEqual(list(grupos.values_list("nombre", flat=True)), ["Grupo A"])
 
 	def test_signal_assigns_club_on_user_creation(self):
-		# If a Club exists, creating a User should create a Perfil and assign the first Club
+		# Comprueba que la señal crea el perfil y le asigna un club.
 		club = Club.objects.create(nombre="Signal Club")
 		user = User.objects.create_user(username="signal_user", password="pw123")
 		perfil = Perfil.objects.get(usuario=user)
