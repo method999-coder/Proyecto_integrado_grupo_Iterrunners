@@ -54,7 +54,7 @@ for perfil in perfil_qs:
         .exclude(start_date__isnull=True)
         .order_by('start_date')
     )
-    # map date -> best activity (max distance)
+    # Selecciona la actividad de mayor distancia por fecha.
     best_by_date = {}
     for a in actividades:
         d = a.start_date.date()
@@ -73,7 +73,7 @@ for perfil in perfil_qs:
 
     for fecha, actividad in best_by_date.items():
         entreno = entrenos.get(fecha)
-        # if there is an entreno and no cumplimiento -> candidate
+        # Propone reconstruir entrenamientos que aún no tienen cumplimiento.
         if entreno:
             exists = CumplimientoEntrenamiento.objects.filter(perfil=perfil, entrenamiento=entreno, fecha=fecha).exists()
             if not exists:
@@ -90,9 +90,8 @@ for perfil in perfil_qs:
                 if count >= args.max:
                     break
         else:
-            # no entreno for that date
             if args.fallback_carrera:
-                # create CarreraManual later if apply
+                # Propone una carrera manual cuando no hay entrenamiento asociado.
                 proposed.append({
                     'perfil_id': perfil.id,
                     'perfil_nombre': perfil.nombre,
@@ -122,7 +121,6 @@ if args.apply and proposed:
             if p.get('entrenamiento_id'):
                 entreno = EntrenamientoDiario.objects.get(id=p['entrenamiento_id'])
                 perfil = Perfil.objects.get(id=p['perfil_id'])
-                # create cumplimiento
                 c = CumplimientoEntrenamiento(
                     perfil=perfil,
                     entrenamiento=entreno,
@@ -135,12 +133,10 @@ if args.apply and proposed:
                 created_count += 1
             else:
                 if args.fallback_carrera:
-                    # create CarreraManual from activity
                     from users.models import CarreraManual
                     perfil = Perfil.objects.get(id=p['perfil_id'])
                     distancia_m = int(p['actividad_dist_m'] or 0)
                     tiempo_s = int(p['actividad_time_s'] or 0)
-                    # format time
                     if tiempo_s >= 3600:
                         h = tiempo_s // 3600
                         m = (tiempo_s % 3600) // 60

@@ -7,12 +7,11 @@ django.setup()
 
 from users.models import Perfil
 
-# Actualizar el primer perfil (Catalina)
+# Actualiza el primer perfil.
 p = Perfil.objects.first()
 if p:
     print(f"Antes: nombre='{p.nombre}', apellido='{p.apellido}'")
     
-    # El nombre actual es "Catalina  Manriques Becerra"
     # Lo dividimos
     p.nombre = "Catalina"
     p.apellido = "Manriques Becerra"
