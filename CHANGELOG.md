@@ -1,5 +1,13 @@
 # CHANGELOG - Iter Runners
 
+### 2026-11-29 - Runtime y dependencias para Render
+
+La plantilla de producción fija Python 3.14.10 para Render. Los requisitos declaran mínimos compatibles con Python 3.14 para psycopg2-binary y con Django 6.0 para WhiteNoise. Gunicorn pasa a la serie 27 para salir de la serie 22 sin mantenimiento de seguridad.
+
+### 2026-11-29 - Variables de entorno para Render
+
+La plantilla de producción documenta las variables PostgreSQL que ya usa Django, la configuración HTTPS y la activación de Strava y Brevo. Git ignora los archivos `.env.*` y conserva bajo seguimiento las dos plantillas de ejemplo.
+
 ### 2026-11-27 - Correo de recuperación mediante la API de Brevo
 
 Se añadió un backend de correo transaccional que se activa por entorno. El flujo conserva los enlaces y la respuesta genérica de recuperación de Django. Las pruebas simulan la API y comprueban el enlace y el manejo de errores.

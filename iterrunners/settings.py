@@ -224,9 +224,6 @@ if BREVO_EMAIL_ENABLED and (not BREVO_API_KEY or not DEFAULT_FROM_EMAIL):
     raise ValueError("Configura BREVO_API_KEY y DEFAULT_FROM_EMAIL para habilitar el correo de Brevo.")
 
 
-STATICFILES_DIRS = [
-    BASE_DIR / "users" / "static",
-]
 
 
 # --- STRAVA (Iter Run) ---

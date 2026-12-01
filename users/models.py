@@ -55,19 +55,7 @@ class Grupo(models.Model):
 
 
 class Perfil(models.Model):
-    """Datos de Iter Runners asociados a cada usuario de Django.
-
-    Cada ``User`` tiene un único perfil, que se crea automáticamente al crear
-    el usuario (ver ``users/signals.py``). El perfil define:
-
-    - ``rol``: Corredor, Profesor o Administrador.
-    - ``club`` y ``grupo``: a qué club y grupo de entrenamiento pertenece.
-      Si tiene grupo, el club se toma siempre del grupo.
-    - Datos deportivos: meta actual, mejor marca y modalidad de ritmo.
-    - ``must_change_password``: obliga a cambiar la contraseña inicial.
-    - ``last_seen``: última actividad, actualizada por el middleware.
-    - Campos ``strava_*``: credenciales de la conexión con Strava.
-    """
+    """Gestiona los datos personales, deportivos, roles y vinculación con Strava de cada usuario."""
 
     ROL_CHOICES = [
         ("corredor", "Corredor"),
@@ -75,13 +63,15 @@ class Perfil(models.Model):
         ("admin", "Administrador"),
     ]
     
-     # Relación uno a uno con el usuario; al eliminar la cuenta se elimina su perfil.
+    # Relación uno a uno con el usuario; al eliminar la cuenta se elimina su perfil.
 
     usuario = models.OneToOneField(User, on_delete=models.CASCADE)
     nombre = models.CharField(max_length=100)
     apellido = models.CharField(max_length=100, blank=True, default="")
     fecha_nacimiento = models.DateField(null=True, blank=True)
     rol = models.CharField(max_length=20, choices=ROL_CHOICES)
+    
+    # Grupo de entrenamiento asignado al perfil.
 
     grupo = models.ForeignKey(Grupo, on_delete=models.SET_NULL, null=True, blank=True)
     club = models.ForeignKey(Club, on_delete=models.SET_NULL, null=True, blank=True, related_name="perfiles")
@@ -96,15 +86,12 @@ class Perfil(models.Model):
         ("trail", "Trail"),
     ]
     modalidad_ritmo = models.CharField(max_length=20, choices=MODALIDAD_RITMO_CHOICES, default="runners")
+    
 
     @staticmethod
     def role_from_user(user):
-        """Deduce el rol a partir de los grupos de permisos de Django.
-
-        Devuelve ``"admin"`` si el usuario es superusuario o pertenece al grupo
-        "Admin", ``"profesor"`` si pertenece al grupo "Profesor" y
-        ``"corredor"`` en cualquier otro caso (o si no hay usuario).
-        """
+        """Determina el rol del usuario según sus permisos en Django."""
+        
         if not user:
             return "corredor"
         if user.is_superuser or user.groups.filter(name="Admin").exists():
@@ -114,11 +101,7 @@ class Perfil(models.Model):
         return "corredor"
 
     def save(self, *args, **kwargs):
-        """Guarda el perfil completando el club y el rol cuando corresponde.
-
-        - Si el perfil tiene grupo con club, copia ese club al perfil.
-        - Si no tiene rol, lo calcula con ``role_from_user``.
-        """
+        """Sincroniza el club con el grupo asignado y determina el rol si está vacío."""
         if self.grupo_id and self.grupo and self.grupo.club_id:
             self.club = self.grupo.club
         if not self.rol:
@@ -137,6 +120,11 @@ class Perfil(models.Model):
 
 
 class Ritmo(models.Model):
+    """Guarda los ritmos y zonas de entrenamiento de un usuario obtenidos de un test.
+       Cada par ``*_min``/``*_max`` define un rango de ritmo (REG, R1, R2, R3, UL, CA y CAN).
+        En modalidad trail, la vista muestra estos mismos rangos como zonas Z0 a Z5.
+    """
+
     TIPO_CHOICES = [
         ("runners", "Runners"),
         ("trail", "Trail"),
@@ -187,6 +175,7 @@ class Ritmo(models.Model):
 
 
 class EntrenamientoDiario(models.Model):
+    """Registra los entrenamientos diarios planificados para cada grupo."""
     MODALIDAD_CHOICES = [
         ("runners", "Runners"),
         ("trail", "Trail"),
@@ -212,6 +201,7 @@ class EntrenamientoDiario(models.Model):
     actualizado_en = models.DateTimeField(auto_now=True)
 
     class Meta:
+        # Evita registrar más de un entrenamiento por grupo y fecha.
         unique_together = ("grupo", "fecha")
         ordering = ["fecha"]
 
@@ -220,6 +210,8 @@ class EntrenamientoDiario(models.Model):
 
 
 class EntrenamientoRecurso(models.Model):
+    """Material de apoyo ya sea video, documento, algun link de apoyo asociado a un entrenamiento diario. >:3 """
+
     TIPO_CHOICES = [
         ("video", "Video"),
         ("documento", "Documento"),
@@ -246,6 +238,10 @@ class EntrenamientoRecurso(models.Model):
         return f"{self.entrenamiento} - {self.titulo}"
 
 class StravaActividad(models.Model):
+    """Actividad deportiva importada desde Strava para un perfil.
+       Se identifica por ``strava_id`` (único) para no duplicar actividades al sincronizar.
+       Sus propiedades formatean los datos para mostrarlos (distancia, tiempo, ritmo, velocidad, ubicación).
+    """
     perfil = models.ForeignKey("Perfil", on_delete=models.CASCADE, related_name="strava_actividades")
 
     # Id único de Strava para esa actividad
@@ -323,10 +319,12 @@ class StravaActividad(models.Model):
     @property
     def is_trail(self):
         return self.activity_kind in {"TrailRun"}
+    """Indica si la actividad es de trail (TrailRun)."""
 
     @property
     def is_ride(self):
         return self.activity_kind in {"Ride", "VirtualRide", "EBikeRide", "MountainBikeRide", "GravelRide", "Handcycle"}
+    """Indica si la actividad es de ciclismo."""
 
     @property
     def speed_kmh(self):
@@ -334,6 +332,7 @@ class StravaActividad(models.Model):
             return "-"
         kmh = (float(self.distance_m) / float(self.moving_time_s)) * 3.6
         return f"{kmh:.1f} km/h"
+    """Velocidad promedio en km/h, o "-" si no hay datos."""
 
     @property
     def elev_gain_text(self):
@@ -366,6 +365,9 @@ class StravaActividad(models.Model):
 
 
 class CumplimientoEntrenamiento(models.Model):
+    """Registra si un corredor realizó un entrenamiento planificado en una fecha.
+     Puede marcarse a mano o automáticamente desde Strava. Es único por perfil, entrenamiento y fecha.
+     """
 
     perfil = models.ForeignKey("Perfil", on_delete=models.CASCADE, related_name="cumplimientos")
     entrenamiento = models.ForeignKey(
@@ -392,6 +394,8 @@ class CumplimientoEntrenamiento(models.Model):
         ordering = ["-fecha", "-updated_at"]
 
     def save(self, *args, **kwargs):
+        """Toma la fecha del entrenamiento y ajusta realizada_at según el estado de realizada. >:b"""
+        
         if self.entrenamiento_id:
             self.fecha = self.entrenamiento.fecha
         if self.realizada and not self.realizada_at:
@@ -408,6 +412,7 @@ class CumplimientoEntrenamiento(models.Model):
 # --- Historial manual de carreras ---
 # (Definir SIEMPRE después de todas las importaciones y modelos)
 class CarreraManual(models.Model):
+    """Carrera registrada a mano por el corredor EJ:3000 m, 5K, 10K, 21K o 42K con su tiempo."""
     DISTANCIA_CHOICES = [
         (3000, "3000m"),
         (5000, "5K"),
