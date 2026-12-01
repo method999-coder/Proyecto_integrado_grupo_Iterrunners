@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
-# INICIO - Detener builds de Render en la copia local
-echo "El build de Render está deshabilitado en Iterrunners-Dev." >&2
-exit 1
-# FIN - Detener builds de Render en la copia local
+
+# Detener el proceso de construcción si ocurre un error.
+set -e
+
+# Instalar las dependencias del proyecto.
+python -m pip install -r requirements.txt
+
+# Recopilar los archivos estáticos para producción.
+python manage.py collectstatic --noinput
