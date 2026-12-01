@@ -98,6 +98,7 @@ def _clean_admin_name(value):
 # ---------------------------------------------------------------------
 
 def _is_in_group(user, name: str) -> bool:
+    """Indica si el usuario pertenece al grupo de Django con ese nombre (ej. "Profesor")."""
     return user.groups.filter(name=name).exists()
 
 
@@ -174,6 +175,7 @@ def _build_ritmos_resumen(ritmo_actual, tipo_ritmo):
 
 
 def _forbidden(msg: str = "No tienes permiso para ver esta página."):
+    """Devuelve una respuesta 403 (acceso denegado) con el mensaje indicado."""
     return HttpResponseForbidden(msg)
 
 
@@ -211,6 +213,10 @@ def _resolve_user_club(user):
 
 
 def _perfil_belongs_to_club(perfil, club):
+    """Indica si el perfil pertenece al club, directamente o a través de su grupo.
+
+    Devuelve False si falta el perfil o el club.
+    """
     if not perfil or not club:
         return False
     if getattr(perfil, "club_id", None) == club.id:
@@ -221,6 +227,7 @@ def _perfil_belongs_to_club(perfil, club):
 
 
 def _grupo_belongs_to_club(grupo, club):
+    """Indica si el grupo pertenece al club. Devuelve False si falta alguno de los dos."""
     if not grupo or not club:
         return False
     return getattr(grupo, "club_id", None) == club.id
