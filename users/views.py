@@ -290,6 +290,11 @@ def _strava_store_tokens(perfil, data):
 
 @transaction.atomic
 def _strava_refresh_token(perfil):
+    """Renueva el token de acceso de Strava del perfil usando su refresh token.
+
+    Bloquea el perfil durante la operación para evitar renovaciones simultáneas.
+    Devuelve True si el perfil queda con un token de acceso válido.
+    """
     if not settings.STRAVA_ENABLED:
         return False
 
@@ -2516,6 +2521,11 @@ def estadisticas(request):
     
 @login_required
 def strava_login(request):
+    """Inicia la conexión con Strava (OAuth).
+
+    Genera un valor 'state' aleatorio, lo guarda en la sesión y redirige a Strava
+    pidiendo permiso de lectura de actividades (read,activity:read_all). Bv
+    """
 
     # INICIO - Bloqueo de Strava en desarrollo
     if not settings.STRAVA_ENABLED:
@@ -2542,6 +2552,11 @@ def strava_login(request):
 @login_required
 @transaction.atomic
 def strava_disconnect(request):
+    """Desconecta Strava del perfil (solo POST).
+
+    Revoca el token en Strava y borra los tokens locales, pero conserva las
+    actividades ya guardadas. Si Strava no confirma, no se borra nada.
+    """
     if request.method != "POST":
         return _forbidden("Método no permitido.")
     if not settings.STRAVA_ENABLED:
@@ -2578,6 +2593,11 @@ def strava_disconnect(request):
 
 @login_required
 def strava_delete_data(request):
+    """Elimina los datos de Strava del perfil (solo POST).
+
+    Intenta revocar el acceso en Strava, borra todas las actividades guardadas
+    y limpia los tokens y el ID de atleta.
+    """
         # INICIO - Bloqueo de eliminación de datos Strava en desarrollo
     if not settings.STRAVA_ENABLED:
         logger.info("Eliminación de datos Strava desactivada en desarrollo")
@@ -2685,6 +2705,10 @@ def strava_callback(request):
 
 @login_required
 def strava_activities(request):
+    """Lista los corredores del club para revisar sus actividades de Strava.
+
+    Acceso: Profesor y Admin. Plantilla: users/strava_activities.html
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para ver esta sección.")
 
@@ -2712,6 +2736,11 @@ def strava_activities(request):
 
 @login_required
 def strava_activities_runner_detail(request, perfil_id):
+    """Muestra las últimas 30 actividades de Strava guardadas de un corredor del club.
+
+    Acceso: Profesor y Admin, solo para corredores de su propio club.
+    Plantilla: users/strava_activities_runner_detail.html
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para ver esta sección.")
 
