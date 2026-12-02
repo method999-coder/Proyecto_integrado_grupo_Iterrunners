@@ -40,6 +40,8 @@ logger = logging.getLogger(__name__)
 
 
 class IterPasswordResetConfirmView(PasswordResetConfirmView):
+    """Confirma la nueva contraseña desde el enlace del correo y quita la obligación de cambiarla (must_change_password)."""
+
     template_name = "users/password_reset_confirm.html"
 
     def form_valid(self, form):
@@ -630,18 +632,22 @@ def _geocode_location(lat, lng):
 # ---------------------------------------------------------------------
 
 def home_public(request):
+    """Página pública de inicio. Nota: no tiene ruta en urls.py ni plantilla home_public.html."""
     return render(request, "users/home_public.html")
 
 
 def healthcheck(request):
+    """Responde "ok" para verificar que el servicio está activo (usado por Render en /_health/)."""
     return HttpResponse("ok", content_type="text/plain")
 
 
 def privacy_policy(request):
+    """Muestra la política de privacidad (users/privacy.html)."""
     return render(request, "users/privacy.html")
 
 
 def logout_view(request):
+    """Cierra la sesión del usuario y lo redirige al inicio de sesión."""
     auth_logout(request)
     return redirect("login")
 
@@ -769,6 +775,7 @@ def home(request):
 
 
 def _parse_tiempo_a_segundos(value):
+    """Convierte un tiempo "mm:ss" o "hh:mm:ss" a segundos. Devuelve None si el formato no es válido."""
     if not value:
         return None
 
@@ -791,6 +798,11 @@ def _parse_tiempo_a_segundos(value):
 @login_required
 @transaction.atomic
 def registro_actividad(request):
+    """Permite a corredores y administradores marcar el cumplimiento de un entrenamiento.
+
+    GET muestra el día elegido y el mes con su estado; POST guarda si se realizó y el comentario.
+    Si no se marca ni se comenta, el registro queda como pendiente. Sin grupo, redirige al historial manual.
+    """
     es_corredor = _is_in_group(request.user, "Corredor")
     es_admin = request.user.is_superuser or _is_in_group(request.user, "Admin")
     puede_registrar = es_corredor or es_admin
@@ -941,6 +953,7 @@ def registro_actividad(request):
 
 @login_required
 def calendario(request):
+    """Muestra el calendario mensual de entrenamientos del grupo del corredor (users/calendario.html)."""
     perfil = (
         Perfil.objects
         .filter(usuario=request.user)
@@ -1030,6 +1043,7 @@ def calendario(request):
 
 @login_required
 def perfil_view(request):
+    """Muestra el perfil del usuario con sus ritmos actuales e historial (runners y trail)."""
     perfil = Perfil.objects.filter(usuario=request.user).select_related("grupo").first()
     ritmos_runners_qs = Ritmo.objects.filter(usuario=request.user, tipo="runners").order_by("-fecha", "-creado_en")
     ritmos_trail_qs = Ritmo.objects.filter(usuario=request.user, tipo="trail").order_by("-fecha", "-creado_en")
@@ -1051,6 +1065,7 @@ def perfil_view(request):
 
 @login_required
 def cambiar_password(request):
+    """Obliga a cambiar la contraseña inicial. Si ya no es obligatorio, redirige al inicio."""
     perfil = get_object_or_404(Perfil, usuario=request.user)
 
     if not perfil.must_change_password:
@@ -2821,6 +2836,9 @@ def actividad(request):
 
 @login_required
 def historial_carreras_manual(request, perfil_id):
+    """Muestra, agrega y elimina las carreras manuales de un corredor.
+    Acceso: el propio corredor, o un profesor o administrador. Bv
+    """
     perfil = get_object_or_404(Perfil, id=perfil_id)
     # Permitir al propio corredor ver/añadir sus marcas manuales, o profesores/admin
     if not (_is_staffish(request.user) or perfil.usuario == request.user):
