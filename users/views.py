@@ -1668,6 +1668,11 @@ def eliminar_entrenamiento_recurso(request, recurso_id):
 
 @login_required
 def gestion_corredores(request):
+    """Lista los corredores del club e indica cuáles tienen ritmos registrados.
+
+    Acceso: Profesor y Admin (el superusuario ve todos los clubes).
+    Plantilla: users/gestion_corredores.html
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para ver corredores.")
 
@@ -1696,6 +1701,11 @@ def gestion_corredores(request):
 @login_required
 @transaction.atomic
 def crear_corredor(request):
+    """Crea un corredor nuevo (usuario, grupo "Corredor" y perfil) en el club del profesor.
+
+    Genera una contraseña temporal, la muestra una sola vez y obliga a cambiarla
+    en el primer inicio de sesión. Acceso: Profesor y Admin.
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para crear corredores.")
 
@@ -1759,6 +1769,10 @@ def crear_corredor(request):
 @login_required
 @transaction.atomic
 def restablecer_password_corredor(request, perfil_id):
+    """Genera una contraseña temporal para un corredor del propio club (solo POST).
+
+    El corredor deberá cambiarla al iniciar sesión. Acceso: Profesor y Admin.
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para restablecer contraseña.")
 
@@ -1788,6 +1802,10 @@ def restablecer_password_corredor(request, perfil_id):
 
 @login_required
 def editar_corredor(request, perfil_id):
+    """Edita los datos personales, grupo, metas y modalidad de un corredor del propio club.
+
+    Acceso: Profesor y Admin. Plantilla: users/editar_corredor.html
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para editar corredores.")
 
@@ -1848,6 +1866,10 @@ def editar_corredor(request, perfil_id):
 @login_required
 @transaction.atomic
 def eliminar_corredor(request, perfil_id):
+    """Elimina un corredor del propio club y su cuenta de usuario.
+
+    GET pide confirmación; POST elimina. Acceso: Profesor y Admin.
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para eliminar corredores.")
 
@@ -1866,6 +1888,10 @@ def eliminar_corredor(request, perfil_id):
 
 @login_required
 def asignar_grupo(request, perfil_id):
+    """Asigna un grupo a un corredor del propio club y actualiza su club según el grupo.
+
+    Solo se pueden elegir grupos del club del usuario. Acceso: Profesor y Admin.
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para asignar grupos.")
 
@@ -2003,6 +2029,11 @@ def eliminar_ritmo(request, perfil_id, ritmo_id):
 
 @login_required
 def gestion_grupos(request):
+    """Lista los grupos del club con la cantidad de corredores de cada uno.
+
+    Acceso: Profesor y Admin (el superusuario ve todos los clubes).
+    Plantilla: users/gestion_grupos.html
+    """
     es_profesor = request.user.groups.filter(name="Profesor").exists()
     es_admin_funcional = request.user.groups.filter(name="Admin").exists()
 
@@ -2030,6 +2061,7 @@ def gestion_grupos(request):
 
 @login_required
 def crear_grupo(request):
+    """Crea un grupo de entrenamiento en el club del usuario. Acceso: Profesor y Admin."""
     if not _is_staffish(request.user):
         return _forbidden()
 
@@ -2048,6 +2080,7 @@ def crear_grupo(request):
 
 @login_required
 def editar_grupo(request, grupo_id):
+    """Edita el nombre y la descripción de un grupo del propio club. Acceso: Profesor y Admin."""
     if not _is_staffish(request.user):
         return _forbidden()
 
@@ -2076,6 +2109,10 @@ def editar_grupo(request, grupo_id):
 
 @login_required
 def eliminar_grupo(request, grupo_id):
+    """Elimina un grupo del propio club, solo si no tiene corredores asociados.
+
+    GET pide confirmación; POST elimina. Acceso: Profesor y Admin.
+    """
     if not _is_staffish(request.user):
         return _forbidden()
 
@@ -2295,6 +2332,7 @@ def borrar_mes_calendario(request):
 
 @login_required
 def mi_grupo(request):
+    """Muestra al corredor su grupo y la lista de sus compañeros (users/mi_grupo.html)."""
     # perfil del usuario actual
     try:
         perfil = Perfil.objects.select_related("grupo", "usuario").get(usuario=request.user)
