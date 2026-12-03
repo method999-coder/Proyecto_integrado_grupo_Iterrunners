@@ -16,6 +16,7 @@
     Corredor: {{ perfil.usuario.get_full_name|default:perfil.usuario.username }}
   </h2>
 
+    {% if not editando %}
     <div class="ritmo-type-switch">
         <a class="btn-mini {% if tipo_ritmo == 'runners' %}blue{% endif %}" href="{% url 'crear_ritmo' perfil.id %}?tipo=runners">Ritmos Runners</a>
         <a class="btn-mini {% if tipo_ritmo == 'trail' %}blue{% endif %}" href="{% url 'crear_ritmo' perfil.id %}?tipo=trail">Ritmos Trail</a>
@@ -23,19 +24,20 @@
 
     {% if ritmo_actual %}
         <div class="ritmo-current-box">
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
                 <div>
                     <div class="ritmo-current-title">Último control</div>
                     <div class="ritmo-updated">Actualizado: {{ ritmo_actual.fecha|date:"j \d\e F \d\e Y" }}</div>
                 </div>
-                <div>
-                    {% if es_staffish %}
+                {% if es_staffish %}
+                    <div class="ritmo-control-actions">
+                        <a class="btn-mini blue" href="{% url 'editar_ritmo' perfil.id ritmo_actual.id %}">Editar</a>
                         <form method="post" action="{% url 'eliminar_ritmo' perfil.id ritmo_actual.id %}" style="display:inline; margin:0;">
                             {% csrf_token %}
                             <button type="submit" class="btn-mini danger" onclick="return confirm('¿Borrar el último control? Esta acción no se puede deshacer.');">Borrar</button>
                         </form>
-                    {% endif %}
-                </div>
+                    </div>
+                {% endif %}
             </div>
 
             <div class="ritmos-control-table">
@@ -86,6 +88,11 @@
                                 <div class="ritmo-history-line">Distancia: {{ ritmo.distancia_test_m }} m · Tiempo: {{ ritmo.tiempo_test|default:"—" }} · Paso VO₂max: {{ ritmo.paso_vo2max|default:"—" }} · VO₂max: {{ ritmo.vo2max|default:"—" }}</div>
                                 <div class="ritmo-history-line">REG: {{ ritmo.reg_min }} - {{ ritmo.reg_max }} · R1: {{ ritmo.r1_min }} - {{ ritmo.r1_max }} · R2: {{ ritmo.r2_min }} - {{ ritmo.r2_max }} · R3: {{ ritmo.r3_min }} - {{ ritmo.r3_max }} · UL: {{ ritmo.ul_min }} - {{ ritmo.ul_max }} · CA: {{ ritmo.ca_min }} - {{ ritmo.ca_max }} · CAN: {{ ritmo.can_min }} - {{ ritmo.can_max }}</div>
                             {% endif %}
+                            {% if es_staffish %}
+                                <div class="ritmo-control-actions ritmo-history-actions">
+                                    <a class="btn-mini blue" href="{% url 'editar_ritmo' perfil.id ritmo.id %}">Editar</a>
+                                </div>
+                            {% endif %}
                         </div>
                     {% endfor %}
                 </div>
@@ -94,12 +101,15 @@
             {% endif %}
         </div>
     </details>
+    {% endif %}
 
-    <form method="post" class="form-card ritmo-form">
+    <form method="post" class="form-card ritmo-form"{% if editando %} data-editando{% endif %}>
     {% csrf_token %}
+    {% if not editando %}
         <input type="hidden" name="tipo" value="{{ tipo_ritmo }}">
+    {% endif %}
 
-    <div class="ritmo-form-heading">Agregar nuevo control</div>
+    <div class="ritmo-form-heading">{% if editando %}Editar control{% else %}Agregar nuevo control{% endif %}</div>
 
     {{ form.non_field_errors }}
     {% if form.errors %}
@@ -248,8 +258,11 @@
 
     <div class="form-actions">
         <button type="submit" class="page-cta page-cta-sm">
-                        Crear nuevo control
+            {% if editando %}Guardar cambios{% else %}Crear nuevo control{% endif %}
         </button>
+        {% if editando %}
+            <a class="btn-mini" href="{% url 'crear_ritmo' perfil.id %}?tipo={{ tipo_ritmo }}">Cancelar</a>
+        {% endif %}
     </div>
   </form>
 </div>
@@ -292,6 +305,8 @@
             });
         });
 
+        if (document.querySelector(".ritmo-form[data-editando]")) return;
+
         {# El límite final de una zona se sugiere como inicio de la siguiente si está vacío. #}
         const links = [
             { from: "id_reg_max", to: "id_r1_min" },
@@ -329,6 +344,16 @@
 </script>
 
 <style>
+    .ritmo-control-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .ritmo-history-actions {
+        margin-top: 8px;
+    }
+
     .ritmo-page-title {
         font-size: 44px;
         line-height: 1.1;

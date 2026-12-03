@@ -141,6 +141,15 @@ class RitmoForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         # El campo de fecha usa YYYY-MM-DD tanto para mostrar como para leer el valor.
         self.fields["fecha"].input_formats = ["%Y-%m-%d"]
+        if self.instance.pk is not None:
+            # Conserva los datos que el formulario no muestra para esta modalidad.
+            if self.instance.tipo == "trail":
+                campos_ocultos = ("paso_vo2max", "vo2max", "can_min", "can_max")
+            else:
+                campos_ocultos = ("fc_maxima_ppm",)
+            for nombre in campos_ocultos:
+                del self.fields[nombre]
+
         signos_escapados = SIGNOS_NEGATIVOS_RITMO.replace("-", r"\-")
         for nombre, campo in self.fields.items():
             if nombre == "paso_vo2max" or nombre.endswith(("_min", "_max")):

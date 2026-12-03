@@ -1945,10 +1945,6 @@ def editar_ritmo(request, perfil_id, ritmo_id):
     return render(request, "users/ritmo_form.html", {
         "form": form,
         "perfil": perfil,
-        "ritmo_actual": ritmo,
-        "ritmos_anteriores": [],
-        "tiene_historial": True,
-        "es_staffish": _is_staffish(request.user),
         "tipo_ritmo": ritmo.tipo,
         "editando": True,
     })

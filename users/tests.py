@@ -130,6 +130,89 @@ class CriticalViewsTests(TestCase):
 				self.assertContains(response, 'pattern=')
 				self.assertFalse(Ritmo.objects.filter(usuario=corredor, tipo=tipo).exists())
 
+	def test_editar_ritmo_actual_valida_y_actualiza_el_perfil_sin_duplicar(self):
+		_, grupo = self._create_club_and_group("Club Edición Runners", "Grupo Runners")
+		profesor, _ = self._create_user_with_profile("profesor-edicion", "profesor", "Profesor", grupo)
+		corredor, perfil = self._create_user_with_profile("corredor-edicion", "corredor", "Corredor", grupo)
+		anterior = Ritmo.objects.create(usuario=corredor, fecha=date(2026, 11, 30), reg_min="07:15")
+		actual = Ritmo.objects.create(usuario=corredor, fecha=date(2026, 12, 1), reg_min="06:15")
+		self.client.force_login(profesor)
+		url = reverse("editar_ritmo", args=[perfil.pk, actual.pk])
+		url_anterior = reverse("editar_ritmo", args=[perfil.pk, anterior.pk])
+		volver = reverse("crear_ritmo", args=[perfil.pk]) + "?tipo=runners"
+		lista = self.client.get(volver)
+		self.assertContains(lista, f'href="{url}">Editar</a>')
+		self.assertContains(lista, f'href="{url_anterior}">Editar</a>')
+		self.assertContains(lista, reverse("eliminar_ritmo", args=[perfil.pk, actual.pk]))
+		formulario = self.client.get(url)
+		self.assertContains(formulario, "Guardar cambios")
+		self.assertContains(formulario, f'href="{volver}">Cancelar</a>')
+		self.assertContains(formulario, 'value="2026-12-01"')
+		self.assertContains(formulario, 'value="06:15"')
+		self.client.get(volver)
+		actual.refresh_from_db()
+		self.assertEqual(actual.reg_min, "06:15")
+
+		datos = {"fecha": "2026-12-01", "distancia_test_m": "3500", "reg_min": "-05:10"}
+		rechazado = self.client.post(url, datos)
+		self.assertContains(rechazado, "El ritmo no puede contener letras ni signos negativos.")
+		self.assertContains(rechazado, 'value="-05:10"')
+		actual.refresh_from_db()
+		self.assertEqual(actual.reg_min, "06:15")
+
+		datos["reg_min"] = "05:10"
+		self.assertRedirects(self.client.post(url, datos), volver)
+		actual.refresh_from_db()
+		anterior.refresh_from_db()
+		self.assertEqual((actual.distancia_test_m, actual.reg_min), (3500, "05:10"))
+		self.assertEqual(anterior.reg_min, "07:15")
+		self.assertEqual(corredor.ritmos.count(), 2)
+		self.client.force_login(corredor)
+		self.assertContains(self.client.get(reverse("perfil")), "05:10")
+
+	def test_editar_control_trail_anterior_conserva_modalidad_y_campos_ocultos(self):
+		_, grupo = self._create_club_and_group("Club Edición Trail", "Grupo Trail")
+		profesor, _ = self._create_user_with_profile("profesor-trail", "profesor", "Profesor", grupo)
+		corredor, perfil = self._create_user_with_profile("corredor-trail", "corredor", "Corredor", grupo)
+		anterior = Ritmo.objects.create(
+			usuario=corredor, tipo="trail", fecha=date(2026, 11, 30), reg_min="145", can_min="05:00",
+		)
+		actual = Ritmo.objects.create(usuario=corredor, tipo="trail", fecha=date(2026, 12, 1), reg_min="157")
+		self.client.force_login(profesor)
+		url = reverse("editar_ritmo", args=[perfil.pk, anterior.pk])
+		volver = reverse("crear_ritmo", args=[perfil.pk]) + "?tipo=trail"
+		datos = {
+			"fecha": "2026-11-30", "distancia_test_m": "3000", "reg_min": "152", "fc_maxima_ppm": "182",
+			"tipo": "runners", "can_min": "07:00",
+		}
+		self.assertRedirects(self.client.post(url, datos), volver)
+		anterior.refresh_from_db()
+		actual.refresh_from_db()
+		self.assertEqual((anterior.tipo, anterior.reg_min, anterior.fc_maxima_ppm), ("trail", "152", 182))
+		self.assertEqual(anterior.can_min, "05:00")
+		self.assertEqual(actual.reg_min, "157")
+		self.assertEqual(corredor.ritmos.count(), 2)
+		self.client.force_login(corredor)
+		pagina_perfil = self.client.get(reverse("perfil"))
+		self.assertEqual(pagina_perfil.context["ritmo_trail"].pk, actual.pk)
+		self.assertContains(pagina_perfil, "Z0: 152")
+
+	def test_editar_ritmo_rechaza_profesor_de_otro_club_y_corredor(self):
+		_, grupo_profesor = self._create_club_and_group("Club Profesor", "Grupo Profesor")
+		_, grupo_corredor = self._create_club_and_group("Club Corredor", "Grupo Corredor")
+		profesor, _ = self._create_user_with_profile("profesor-externo", "profesor", "Profesor", grupo_profesor)
+		corredor, perfil = self._create_user_with_profile("corredor-externo", "corredor", "Corredor", grupo_corredor)
+		ritmo = Ritmo.objects.create(usuario=corredor, fecha=date(2026, 12, 1), reg_min="06:15")
+		url = reverse("editar_ritmo", args=[perfil.pk, ritmo.pk])
+		for usuario in (profesor, corredor):
+			with self.subTest(usuario=usuario.username):
+				self.client.force_login(usuario)
+				self.assertEqual(self.client.get(url).status_code, 403)
+				response = self.client.post(url, {"fecha": "2026-12-01", "distancia_test_m": "3000", "reg_min": "05:10"})
+				self.assertEqual(response.status_code, 403)
+		ritmo.refresh_from_db()
+		self.assertEqual(ritmo.reg_min, "06:15")
+
 	def test_staff_puede_restablecer_password_temporal(self):
 		club, grupo = self._create_club_and_group("Club Reset", "Grupo Reset")
 		staff_user, _ = self._create_user_with_profile(
