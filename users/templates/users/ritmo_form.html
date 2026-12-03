@@ -102,6 +102,15 @@
     <div class="ritmo-form-heading">Agregar nuevo control</div>
 
     {{ form.non_field_errors }}
+    {% if form.errors %}
+        <div role="alert">
+            {% for field in form %}
+                {% if field.errors %}
+                    <div><strong>{{ field.label }}</strong>{{ field.errors }}</div>
+                {% endif %}
+            {% endfor %}
+        </div>
+    {% endif %}
 
     <div class="ritmo-seccion">
         <h2 class="ritmo-subtitle">Test</h2>
@@ -274,6 +283,15 @@
     })();
 
     (function () {
+        document.querySelectorAll(".ritmo-form input[pattern]").forEach(function (input) {
+            input.addEventListener("invalid", function () {
+                if (input.validity.patternMismatch) input.setCustomValidity(input.title);
+            });
+            input.addEventListener("input", function () {
+                input.setCustomValidity("");
+            });
+        });
+
         {# El límite final de una zona se sugiere como inicio de la siguiente si está vacío. #}
         const links = [
             { from: "id_reg_max", to: "id_r1_min" },
@@ -285,7 +303,7 @@
         ];
 
         function syncIfEmpty(sourceInput, targetInput) {
-            if (!sourceInput || !targetInput) return;
+            if (!sourceInput || !targetInput || sourceInput.validity.patternMismatch) return;
             const source = (sourceInput.value || "").trim();
             const target = (targetInput.value || "").trim();
             if (source && !target) {

@@ -8,14 +8,35 @@ from django.contrib.auth.tokens import default_token_generator
 from django.contrib.auth.models import Group, User
 # INICIO - Probar ambos estados de Strava con configuración explícita
 from django.core.management import call_command
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 # FIN - Probar ambos estados de Strava con configuración explícita
 from django.urls import reverse
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from django.utils import timezone
 
-from .models import CumplimientoEntrenamiento, EntrenamientoDiario, Grupo, Perfil, StravaActividad, Club
+from .forms import RitmoForm
+from .models import CumplimientoEntrenamiento, EntrenamientoDiario, Grupo, Perfil, Ritmo, StravaActividad, Club
+
+
+class RitmoFormTests(SimpleTestCase):
+	def test_acepta_zonas_vacias_y_notaciones_de_ritmo_existentes(self):
+		datos_test = {"fecha": "2026-12-03", "distancia_test_m": "3000"}
+		for ritmos in ({}, {"reg_min": "06:30", "paso_vo2max": "4:30"}, {"reg_min": "145", "reg_max": "160"}):
+			with self.subTest(ritmos=ritmos):
+				form = RitmoForm({**datos_test, **ritmos})
+				self.assertTrue(form.is_valid(), form.errors)
+
+	def test_rechaza_letras_y_signos_negativos_en_campos_de_ritmo(self):
+		for campo, valor in (
+			("reg_min", "abc"), ("reg_max", "145ppm"), ("r1_min", "06:ñ0"),
+			("r2_max", "-04:30"), ("ca_min", "−145"), ("can_max", "－145"),
+			("paso_vo2max", "4m30"),
+		):
+			with self.subTest(campo=campo, valor=valor):
+				form = RitmoForm({"fecha": "2026-12-03", "distancia_test_m": "3000", campo: valor})
+				self.assertFalse(form.is_valid())
+				self.assertEqual(form.errors.as_data()[campo][0].code, "caracteres_ritmo")
 
 
 class CriticalViewsTests(TestCase):
@@ -90,6 +111,24 @@ class CriticalViewsTests(TestCase):
 		club = Club.objects.create(nombre=club_name)
 		grupo = Grupo.objects.create(nombre=group_name, club=club)
 		return club, grupo
+
+	def test_crear_ritmo_rechaza_post_invalido_y_conserva_valores(self):
+		_, grupo = self._create_club_and_group("Club Ritmos", "Grupo Ritmos")
+		profesor, _ = self._create_user_with_profile("profesor-ritmos", "profesor", "Profesor", grupo)
+		corredor, perfil = self._create_user_with_profile("corredor-ritmos", "corredor", "Corredor", grupo)
+		self.client.force_login(profesor)
+		url = reverse("crear_ritmo", kwargs={"perfil_id": perfil.pk})
+		for tipo, invalido, valido in (("runners", "abc", "05:30"), ("trail", "-145", "160")):
+			with self.subTest(tipo=tipo):
+				response = self.client.post(url, {
+					"tipo": tipo, "fecha": "2026-12-03", "distancia_test_m": "3000",
+					"reg_min": invalido, "reg_max": valido,
+				})
+				self.assertContains(response, "El ritmo no puede contener letras ni signos negativos.")
+				self.assertContains(response, f'value="{invalido}"')
+				self.assertContains(response, f'value="{valido}"')
+				self.assertContains(response, 'pattern=')
+				self.assertFalse(Ritmo.objects.filter(usuario=corredor, tipo=tipo).exists())
 
 	def test_staff_puede_restablecer_password_temporal(self):
 		club, grupo = self._create_club_and_group("Club Reset", "Grupo Reset")
