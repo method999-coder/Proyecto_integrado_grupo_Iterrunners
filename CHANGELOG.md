@@ -1,5 +1,13 @@
 # CHANGELOG - Iter Runners
 
+### 2026-12-03 - Edición de controles de ritmo
+
+La gestión permite editar el último control o uno del historial y cancelar desde el formulario. Al guardar se actualiza el control seleccionado con las mismas validaciones y permisos.
+
+### 2026-12-03 - Validación de caracteres en controles de ritmo
+
+El formulario de Runners y Trail rechaza letras y signos negativos en los campos de ritmo tanto en el navegador como en Django. Se muestran los errores en español y se conservan los valores ingresados. Las zonas siguen siendo opcionales y conservan sus unidades actuales.
+
 ### 2026-11-29 - Runtime y dependencias para Render
 
 La plantilla de producción fija Python 3.14.10 para Render. Los requisitos declaran mínimos compatibles con Python 3.14 para psycopg2-binary y con Django 6.0 para WhiteNoise. Gunicorn pasa a la serie 27 para salir de la serie 22 sin mantenimiento de seguridad.

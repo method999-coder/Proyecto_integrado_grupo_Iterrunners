@@ -8,14 +8,35 @@ from django.contrib.auth.tokens import default_token_generator
 from django.contrib.auth.models import Group, User
 # INICIO - Probar ambos estados de Strava con configuración explícita
 from django.core.management import call_command
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 # FIN - Probar ambos estados de Strava con configuración explícita
 from django.urls import reverse
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from django.utils import timezone
 
-from .models import CumplimientoEntrenamiento, EntrenamientoDiario, Grupo, Perfil, StravaActividad, Club
+from .forms import RitmoForm
+from .models import CumplimientoEntrenamiento, EntrenamientoDiario, Grupo, Perfil, Ritmo, StravaActividad, Club
+
+
+class RitmoFormTests(SimpleTestCase):
+	def test_acepta_zonas_vacias_y_notaciones_de_ritmo_existentes(self):
+		datos_test = {"fecha": "2026-12-03", "distancia_test_m": "3000"}
+		for ritmos in ({}, {"reg_min": "06:30", "paso_vo2max": "4:30"}, {"reg_min": "145", "reg_max": "160"}):
+			with self.subTest(ritmos=ritmos):
+				form = RitmoForm({**datos_test, **ritmos})
+				self.assertTrue(form.is_valid(), form.errors)
+
+	def test_rechaza_letras_y_signos_negativos_en_campos_de_ritmo(self):
+		for campo, valor in (
+			("reg_min", "abc"), ("reg_max", "145ppm"), ("r1_min", "06:ñ0"),
+			("r2_max", "-04:30"), ("ca_min", "−145"), ("can_max", "－145"),
+			("paso_vo2max", "4m30"),
+		):
+			with self.subTest(campo=campo, valor=valor):
+				form = RitmoForm({"fecha": "2026-12-03", "distancia_test_m": "3000", campo: valor})
+				self.assertFalse(form.is_valid())
+				self.assertEqual(form.errors.as_data()[campo][0].code, "caracteres_ritmo")
 
 
 class CriticalViewsTests(TestCase):
@@ -90,6 +111,107 @@ class CriticalViewsTests(TestCase):
 		club = Club.objects.create(nombre=club_name)
 		grupo = Grupo.objects.create(nombre=group_name, club=club)
 		return club, grupo
+
+	def test_crear_ritmo_rechaza_post_invalido_y_conserva_valores(self):
+		_, grupo = self._create_club_and_group("Club Ritmos", "Grupo Ritmos")
+		profesor, _ = self._create_user_with_profile("profesor-ritmos", "profesor", "Profesor", grupo)
+		corredor, perfil = self._create_user_with_profile("corredor-ritmos", "corredor", "Corredor", grupo)
+		self.client.force_login(profesor)
+		url = reverse("crear_ritmo", kwargs={"perfil_id": perfil.pk})
+		for tipo, invalido, valido in (("runners", "abc", "05:30"), ("trail", "-145", "160")):
+			with self.subTest(tipo=tipo):
+				response = self.client.post(url, {
+					"tipo": tipo, "fecha": "2026-12-03", "distancia_test_m": "3000",
+					"reg_min": invalido, "reg_max": valido,
+				})
+				self.assertContains(response, "El ritmo no puede contener letras ni signos negativos.")
+				self.assertContains(response, f'value="{invalido}"')
+				self.assertContains(response, f'value="{valido}"')
+				self.assertContains(response, 'pattern=')
+				self.assertFalse(Ritmo.objects.filter(usuario=corredor, tipo=tipo).exists())
+
+	def test_editar_ritmo_actual_valida_y_actualiza_el_perfil_sin_duplicar(self):
+		_, grupo = self._create_club_and_group("Club Edición Runners", "Grupo Runners")
+		profesor, _ = self._create_user_with_profile("profesor-edicion", "profesor", "Profesor", grupo)
+		corredor, perfil = self._create_user_with_profile("corredor-edicion", "corredor", "Corredor", grupo)
+		anterior = Ritmo.objects.create(usuario=corredor, fecha=date(2026, 11, 30), reg_min="07:15")
+		actual = Ritmo.objects.create(usuario=corredor, fecha=date(2026, 12, 1), reg_min="06:15")
+		self.client.force_login(profesor)
+		url = reverse("editar_ritmo", args=[perfil.pk, actual.pk])
+		url_anterior = reverse("editar_ritmo", args=[perfil.pk, anterior.pk])
+		volver = reverse("crear_ritmo", args=[perfil.pk]) + "?tipo=runners"
+		lista = self.client.get(volver)
+		self.assertContains(lista, f'href="{url}">Editar</a>')
+		self.assertContains(lista, f'href="{url_anterior}">Editar</a>')
+		self.assertContains(lista, reverse("eliminar_ritmo", args=[perfil.pk, actual.pk]))
+		formulario = self.client.get(url)
+		self.assertContains(formulario, "Guardar cambios")
+		self.assertContains(formulario, f'href="{volver}">Cancelar</a>')
+		self.assertContains(formulario, 'value="2026-12-01"')
+		self.assertContains(formulario, 'value="06:15"')
+		self.client.get(volver)
+		actual.refresh_from_db()
+		self.assertEqual(actual.reg_min, "06:15")
+
+		datos = {"fecha": "2026-12-01", "distancia_test_m": "3500", "reg_min": "-05:10"}
+		rechazado = self.client.post(url, datos)
+		self.assertContains(rechazado, "El ritmo no puede contener letras ni signos negativos.")
+		self.assertContains(rechazado, 'value="-05:10"')
+		actual.refresh_from_db()
+		self.assertEqual(actual.reg_min, "06:15")
+
+		datos["reg_min"] = "05:10"
+		self.assertRedirects(self.client.post(url, datos), volver)
+		actual.refresh_from_db()
+		anterior.refresh_from_db()
+		self.assertEqual((actual.distancia_test_m, actual.reg_min), (3500, "05:10"))
+		self.assertEqual(anterior.reg_min, "07:15")
+		self.assertEqual(corredor.ritmos.count(), 2)
+		self.client.force_login(corredor)
+		self.assertContains(self.client.get(reverse("perfil")), "05:10")
+
+	def test_editar_control_trail_anterior_conserva_modalidad_y_campos_ocultos(self):
+		_, grupo = self._create_club_and_group("Club Edición Trail", "Grupo Trail")
+		profesor, _ = self._create_user_with_profile("profesor-trail", "profesor", "Profesor", grupo)
+		corredor, perfil = self._create_user_with_profile("corredor-trail", "corredor", "Corredor", grupo)
+		anterior = Ritmo.objects.create(
+			usuario=corredor, tipo="trail", fecha=date(2026, 11, 30), reg_min="145", can_min="05:00",
+		)
+		actual = Ritmo.objects.create(usuario=corredor, tipo="trail", fecha=date(2026, 12, 1), reg_min="157")
+		self.client.force_login(profesor)
+		url = reverse("editar_ritmo", args=[perfil.pk, anterior.pk])
+		volver = reverse("crear_ritmo", args=[perfil.pk]) + "?tipo=trail"
+		datos = {
+			"fecha": "2026-11-30", "distancia_test_m": "3000", "reg_min": "152", "fc_maxima_ppm": "182",
+			"tipo": "runners", "can_min": "07:00",
+		}
+		self.assertRedirects(self.client.post(url, datos), volver)
+		anterior.refresh_from_db()
+		actual.refresh_from_db()
+		self.assertEqual((anterior.tipo, anterior.reg_min, anterior.fc_maxima_ppm), ("trail", "152", 182))
+		self.assertEqual(anterior.can_min, "05:00")
+		self.assertEqual(actual.reg_min, "157")
+		self.assertEqual(corredor.ritmos.count(), 2)
+		self.client.force_login(corredor)
+		pagina_perfil = self.client.get(reverse("perfil"))
+		self.assertEqual(pagina_perfil.context["ritmo_trail"].pk, actual.pk)
+		self.assertContains(pagina_perfil, "Z0: 152")
+
+	def test_editar_ritmo_rechaza_profesor_de_otro_club_y_corredor(self):
+		_, grupo_profesor = self._create_club_and_group("Club Profesor", "Grupo Profesor")
+		_, grupo_corredor = self._create_club_and_group("Club Corredor", "Grupo Corredor")
+		profesor, _ = self._create_user_with_profile("profesor-externo", "profesor", "Profesor", grupo_profesor)
+		corredor, perfil = self._create_user_with_profile("corredor-externo", "corredor", "Corredor", grupo_corredor)
+		ritmo = Ritmo.objects.create(usuario=corredor, fecha=date(2026, 12, 1), reg_min="06:15")
+		url = reverse("editar_ritmo", args=[perfil.pk, ritmo.pk])
+		for usuario in (profesor, corredor):
+			with self.subTest(usuario=usuario.username):
+				self.client.force_login(usuario)
+				self.assertEqual(self.client.get(url).status_code, 403)
+				response = self.client.post(url, {"fecha": "2026-12-01", "distancia_test_m": "3000", "reg_min": "05:10"})
+				self.assertEqual(response.status_code, 403)
+		ritmo.refresh_from_db()
+		self.assertEqual(ritmo.reg_min, "06:15")
 
 	def test_staff_puede_restablecer_password_temporal(self):
 		club, grupo = self._create_club_and_group("Club Reset", "Grupo Reset")
