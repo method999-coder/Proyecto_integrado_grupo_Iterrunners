@@ -5,6 +5,10 @@ from .models import Perfil, Club
 
 @receiver(post_save, sender=User)
 def crear_perfil(sender, instance, created, **kwargs):
+    """Crea el perfil de cada usuario nuevo con su nombre de usuario y rol.
+
+    Si el perfil queda sin club, le asigna el último club creado, si existe alguno.
+    """
     if created:
         perfil, _ = Perfil.objects.get_or_create(
             usuario=instance,
