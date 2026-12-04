@@ -8,6 +8,10 @@ register = template.Library()
 
 @register.filter(needs_autoescape=True)
 def highlight_plus(value, autoescape=True):
+    """Resalta cada signo "+" y convierte los saltos de línea en <br>.
+
+    Escapa el HTML del texto antes de agregar las etiquetas, si autoescape está activo.
+    """
     if value is None:
         return ""
 
