@@ -2311,6 +2311,7 @@ def copiar_mes(request):
 
 @login_required
 def borrar_mes_calendario(request):
+    """Elimina los entrenamientos de un mes del calendario."""
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para borrar calendarios.")
 
