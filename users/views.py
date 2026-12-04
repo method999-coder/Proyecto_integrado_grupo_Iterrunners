@@ -2416,6 +2416,7 @@ def mi_grupo(request):
     
     
 def _format_seconds_to_hms(total_seconds: int) -> str:
+    """Convierte segundos a un texto como "1h 05m", o "45m 30s" si es menos de una hora."""
     total_seconds = int(total_seconds or 0)
     h = total_seconds // 3600
     m = (total_seconds % 3600) // 60
@@ -2426,6 +2427,7 @@ def _format_seconds_to_hms(total_seconds: int) -> str:
 
 
 def _format_pace_seconds_per_km(pace_s_per_km):
+    """Convierte segundos por kilómetro a "m:ss /km". Devuelve "—" si no hay ritmo."""
     if not pace_s_per_km or pace_s_per_km <= 0:
         return "—"
     pace_s = int(round(pace_s_per_km))
@@ -2435,6 +2437,7 @@ def _format_pace_seconds_per_km(pace_s_per_km):
 
 
 def _pct(realizadas: int, planificadas: int) -> int:
+    """Calcula el porcentaje entero de sesiones realizadas. Devuelve 0 si no hay planificadas."""
     if planificadas <= 0:
         return 0
     return int(round((realizadas / planificadas) * 100))
@@ -2442,6 +2445,12 @@ def _pct(realizadas: int, planificadas: int) -> int:
 
 @login_required
 def estadisticas(request):
+    """Muestra el cumplimiento y el volumen semanal y mensual del usuario.
+
+    El cumplimiento compara lo realizado con lo planificado para su grupo; el volumen usa
+    las actividades de Strava guardadas. No permite avanzar a periodos futuros.
+    Acceso: Corredor y Admin con grupo asignado; en otro caso muestra un aviso.
+    """
     es_corredor = _is_in_group(request.user, "Corredor")
     es_admin = request.user.is_superuser or _is_in_group(request.user, "Admin")
     puede_ver_estadisticas = es_corredor or es_admin
