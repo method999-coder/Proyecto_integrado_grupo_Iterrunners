@@ -1093,6 +1093,10 @@ def cambiar_password(request):
 
 @login_required
 def administracion(request):
+    """Muestra el panel interno de gestión. Acceso: Profesor y Admin.
+
+    El acceso a la actividad de usuarios solo se muestra al superusuario.
+    """
     if not _is_staffish(request.user):
         return _forbidden()
     return render(
@@ -1106,6 +1110,11 @@ def administracion(request):
 
 @login_required
 def actividad_usuarios(request):
+    """Muestra el último acceso y la conexión con Strava de cada usuario.
+
+    Considera activo a quien accedió en los últimos 7 días. Permite filtrar por grupo y estado.
+    Acceso: Admin, solo usuarios de su club (el superusuario ve todos).
+    """
     is_super = request.user.is_superuser
     is_admin_funcional = request.user.groups.filter(name="Admin").exists()
     if not (is_super or is_admin_funcional):
