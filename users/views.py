@@ -1110,6 +1110,11 @@ def administracion(request):
 
 @login_required
 def actividad_usuarios(request):
+    """
+    Lista la actividad de los usuarios del club con filtros por grupo y estado.
+    Muestra estadísticas de acceso reciente y conexión a Strava.
+    Acceso: Superusuario y Admin.
+    """
     is_super = request.user.is_superuser
     is_admin_funcional = request.user.groups.filter(name="Admin").exists()
     if not (is_super or is_admin_funcional):
