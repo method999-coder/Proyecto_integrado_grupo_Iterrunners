@@ -1093,6 +1093,10 @@ def cambiar_password(request):
 
 @login_required
 def administracion(request):
+    """
+    Vista principal del panel administrativo.
+    Restringida a usuarios con permisos de staff (Profesor/Admin).
+    """
     if not _is_staffish(request.user):
         return _forbidden()
     return render(
@@ -1106,6 +1110,11 @@ def administracion(request):
 
 @login_required
 def actividad_usuarios(request):
+    """
+    Lista la actividad de los usuarios del club con filtros por grupo y estado.
+    Muestra estadísticas de acceso reciente y conexión a Strava.
+    Acceso: Superusuario y Admin.
+    """
     is_super = request.user.is_superuser
     is_admin_funcional = request.user.groups.filter(name="Admin").exists()
     if not (is_super or is_admin_funcional):
@@ -1214,6 +1223,10 @@ def actividad_usuarios(request):
 
 @login_required
 def gestion_calendarios(request):
+    """
+    Permite al staff gestionar los calendarios de entrenamiento por grupo.
+    Muestra un calendario mensual y permite navegar entre meses para asignar entrenamientos.
+    """
     if not _is_staffish(request.user):
         return _forbidden()
 
@@ -1515,6 +1528,10 @@ def _build_cumplidos_filas(cumplimientos, fecha):
 
 @login_required
 def cumplimiento_cumplidos(request, grupo_id):
+    """
+    Muestra el detalle de los corredores que cumplieron el entrenamiento en una fecha específica para un grupo.
+    Incluye resumen de actividades Strava (km, tiempo, ritmo).
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para ver los cumplidos.")
 
@@ -1556,6 +1573,10 @@ def cumplimiento_cumplidos(request, grupo_id):
 
 @login_required
 def cumplimiento_cumplidos_todos(request):
+    """
+    Muestra el detalle de todos los corredores que cumplieron en una fecha, sin filtrar por grupo.
+    Incluye resumen de actividades Strava. Acceso: Staff.
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para ver los cumplidos.")
 
@@ -1930,6 +1951,11 @@ def asignar_grupo(request, perfil_id):
 
 @login_required
 def crear_ritmo(request, perfil_id):
+    """
+    Permite al profesor/admin registrar un nuevo control de ritmo para un corredor.
+    Muestra el historial de ritmos anteriores y el actual.
+    Solo accesible para staff.
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para ingresar ritmos.")
 
@@ -1977,6 +2003,10 @@ def crear_ritmo(request, perfil_id):
 
 @login_required
 def editar_ritmo(request, perfil_id, ritmo_id):
+    """
+    Permite al profesor/admin modificar un control de ritmo existente.
+    Solo accesible para staff. Scoped por club.
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para editar controles.")
 
@@ -2005,6 +2035,10 @@ def editar_ritmo(request, perfil_id, ritmo_id):
 
 @login_required
 def eliminar_ritmo(request, perfil_id, ritmo_id):
+    """
+    Permite al profesor/admin borrar un control de ritmo.
+    Solo acepta peticiones POST y está restringido a staff.
+    """
     if request.method != "POST":
         return _forbidden("Método no permitido.")
 
@@ -2025,10 +2059,9 @@ def eliminar_ritmo(request, perfil_id, ritmo_id):
 
 @login_required
 def gestion_grupos(request):
-    """Lista los grupos del club con la cantidad de corredores de cada uno.
-
-    Acceso: Profesor y Admin (el superusuario ve todos los clubes).
-    Plantilla: users/gestion_grupos.html
+    """
+    Muestra la lista de grupos de entrenamiento para profesores y admins.
+    Filtra los grupos por club si el usuario no es superusuario.
     """
     es_profesor = request.user.groups.filter(name="Profesor").exists()
     es_admin_funcional = request.user.groups.filter(name="Admin").exists()
@@ -2057,7 +2090,9 @@ def gestion_grupos(request):
 
 @login_required
 def crear_grupo(request):
-    """Crea un grupo de entrenamiento en el club del usuario. Acceso: Profesor y Admin."""
+    """
+    Crea un grupo de entrenamiento en el club del usuario. Acceso: Profesor y Admin.
+    """
     if not _is_staffish(request.user):
         return _forbidden()
 
@@ -2390,6 +2425,16 @@ def _pct(realizadas: int, planificadas: int) -> int:
 
 @login_required
 def estadisticas(request):
+    """
+    Dashboard de estadísticas del corredor.
+    Muestra cumplimiento semanal/mensual y volumen de entrenamiento
+    (km, tiempo, elevación, ritmo) desde Strava.
+    
+    Args:
+        request: Petición HTTP con parámetros GET (week_start, month).
+    Returns:
+        HttpResponse: Renderiza estadisticas.html con los cálculos.
+    """
     es_corredor = _is_in_group(request.user, "Corredor")
     es_admin = request.user.is_superuser or _is_in_group(request.user, "Admin")
     puede_ver_estadisticas = es_corredor or es_admin
@@ -2870,7 +2915,7 @@ def actividad(request):
 
 @login_required
 def historial_carreras_manual(request, perfil_id):
-    """Muestra, agrega y elimina las carreras manuales de un corredor.
+    """ Muestra, agrega y elimina las carreras manuales de un corredor.
     Acceso: el propio corredor, o un profesor o administrador. Bv
     """
     perfil = get_object_or_404(Perfil, id=perfil_id)
