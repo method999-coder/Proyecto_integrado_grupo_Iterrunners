@@ -1,4 +1,11 @@
 #!/usr/bin/env python
+"""Reemplaza el nombre y el apellido del primer perfil por valores fijos.
+
+PRECAUCIÓN: MODIFICA LA BASE DE DATOS configurada en el entorno, sin pedir confirmación.
+No ejecutar en producción.
+Uso: python update_perfil.py
+"""
+
 import os
 import django
 
