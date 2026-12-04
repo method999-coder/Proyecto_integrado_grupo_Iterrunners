@@ -1573,6 +1573,10 @@ def cumplimiento_cumplidos(request, grupo_id):
 
 @login_required
 def cumplimiento_cumplidos_todos(request):
+    """
+    Muestra el detalle de todos los corredores que cumplieron en una fecha, sin filtrar por grupo.
+    Incluye resumen de actividades Strava. Acceso: Staff.
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para ver los cumplidos.")
 
