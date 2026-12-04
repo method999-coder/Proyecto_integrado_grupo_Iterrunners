@@ -1214,6 +1214,12 @@ def actividad_usuarios(request):
 
 @login_required
 def gestion_calendarios(request):
+    """Muestra el calendario mensual de un grupo para planificar sus entrenamientos.
+
+    El grupo, el mes y el día se eligen por parámetros GET.
+    Acceso: Profesor y Admin, solo grupos de su club (el superusuario ve todos).
+    Plantilla: users/gestion_calendarios.html
+    """
     if not _is_staffish(request.user):
         return _forbidden()
 
@@ -1600,6 +1606,11 @@ def cumplimiento_cumplidos_todos(request):
 
 @login_required
 def editar_entrenamiento_dia(request, grupo_id, fecha):
+    """Edita el entrenamiento de un grupo en una fecha, junto con sus recursos.
+
+    Si no existe un entrenamiento en esa fecha, lo crea vacío al abrir la página.
+    Acceso: Profesor y Admin, solo grupos de su club (el superusuario, todos).
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para editar calendarios.")
 
@@ -1651,6 +1662,10 @@ def editar_entrenamiento_dia(request, grupo_id, fecha):
 
 @login_required
 def eliminar_entrenamiento_recurso(request, recurso_id):
+    """Elimina un recurso de un entrenamiento (solo POST) y responde en JSON.
+
+    Acceso: Profesor y Admin, solo recursos de su club (el superusuario, todos).
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para eliminar recursos.")
 
@@ -2276,6 +2291,11 @@ def copiar_mes(request):
 
 @login_required
 def borrar_mes_calendario(request):
+    """Borra todos los entrenamientos de un grupo en un mes (solo POST).
+
+    También se borran sus recursos; los cumplimientos se conservan sin entrenamiento asociado.
+    Acceso: Profesor y Admin, solo grupos de su club (el superusuario, todos).
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para borrar calendarios.")
 
