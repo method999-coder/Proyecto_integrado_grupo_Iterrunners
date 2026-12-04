@@ -1528,6 +1528,10 @@ def _build_cumplidos_filas(cumplimientos, fecha):
 
 @login_required
 def cumplimiento_cumplidos(request, grupo_id):
+    """
+    Muestra el detalle de los corredores que cumplieron el entrenamiento en una fecha específica para un grupo.
+    Incluye resumen de actividades Strava (km, tiempo, ritmo).
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para ver los cumplidos.")
 
