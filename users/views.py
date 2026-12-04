@@ -1621,6 +1621,7 @@ def cumplimiento_cumplidos_todos(request):
 
 @login_required
 def editar_entrenamiento_dia(request, grupo_id, fecha):
+    """Muestra y procesa el formulario para editar un entrenamiento diario y sus recursos."""
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para editar calendarios.")
 
@@ -1672,6 +1673,7 @@ def editar_entrenamiento_dia(request, grupo_id, fecha):
 
 @login_required
 def eliminar_entrenamiento_recurso(request, recurso_id):
+    """Elimina un recurso asociado a un entrenamiento diario."""
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para eliminar recursos.")
 
@@ -2311,6 +2313,7 @@ def copiar_mes(request):
 
 @login_required
 def borrar_mes_calendario(request):
+    """Elimina los entrenamientos de un mes del calendario."""
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para borrar calendarios.")
 
