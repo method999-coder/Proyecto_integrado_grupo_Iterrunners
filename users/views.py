@@ -285,6 +285,7 @@ def _strava_request_tokens(**grant):
 
 
 def _strava_store_tokens(perfil, data):
+    """Asigna al perfil los tokens recibidos de Strava, sin guardarlo en la base de datos."""
     perfil.strava_access_token = data["access_token"]
     perfil.strava_refresh_token = data["refresh_token"]
     perfil.strava_expires_at = data["expires_at"]
