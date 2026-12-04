@@ -1,5 +1,6 @@
 
 from django import forms
+from django.core.exceptions import ValidationError
 from .models import CarreraManual, Perfil, Grupo, Ritmo, EntrenamientoDiario, EntrenamientoRecurso
 from django.contrib.auth.models import User
 
@@ -125,12 +126,38 @@ class EditarCorredorForm(forms.Form):
         _scope_grupo_field(self, user=user, user_club=user_club)
 
 
+MENSAJE_CARACTERES_RITMO = "El ritmo no puede contener letras ni signos negativos."
+SIGNOS_NEGATIVOS_RITMO = "-−﹣－"
+
+
+def validar_caracteres_ritmo(valor):
+    if any(caracter.isalpha() or caracter in SIGNOS_NEGATIVOS_RITMO for caracter in valor):
+        raise ValidationError(MENSAJE_CARACTERES_RITMO, code="caracteres_ritmo")
+
+
 class RitmoForm(forms.ModelForm):
     """Formulario para crear/editar controles de ritmo del corredor."""
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # HTML5 date inputs require YYYY-MM-DD to display existing value.
+        # El campo de fecha usa YYYY-MM-DD tanto para mostrar como para leer el valor.
         self.fields["fecha"].input_formats = ["%Y-%m-%d"]
+        if self.instance.pk is not None:
+            # Conserva los datos que el formulario no muestra para esta modalidad.
+            if self.instance.tipo == "trail":
+                campos_ocultos = ("paso_vo2max", "vo2max", "can_min", "can_max")
+            else:
+                campos_ocultos = ("fc_maxima_ppm",)
+            for nombre in campos_ocultos:
+                del self.fields[nombre]
+
+        signos_escapados = SIGNOS_NEGATIVOS_RITMO.replace("-", r"\-")
+        for nombre, campo in self.fields.items():
+            if nombre == "paso_vo2max" or nombre.endswith(("_min", "_max")):
+                campo.validators.append(validar_caracteres_ritmo)
+                campo.widget.attrs.update({
+                    "pattern": rf"[^\p{{L}}{signos_escapados}]*",
+                    "title": MENSAJE_CARACTERES_RITMO,
+                })
 
     class Meta:
         model = Ritmo

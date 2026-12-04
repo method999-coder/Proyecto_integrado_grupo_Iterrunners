@@ -129,7 +129,7 @@
           },
         });
 
-        // Replace avoids stacking one history entry per saved action.
+        {# Sustituye la entrada del historial para no agregar una por cada guardado. #}
         window.location.replace(returnUrl);
       } catch (error) {
         if (submitBtn) submitBtn.disabled = false;

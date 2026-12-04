@@ -7,7 +7,7 @@ from .models import Perfil
 
 
 class UpdateLastSeenMiddleware:
-    """Update Perfil.last_seen for authenticated users with a small write throttle."""
+    """Actualiza la última actividad del usuario autenticado como máximo cada cinco minutos."""
 
     def __init__(self, get_response):
         self.get_response = get_response

@@ -40,6 +40,8 @@ logger = logging.getLogger(__name__)
 
 
 class IterPasswordResetConfirmView(PasswordResetConfirmView):
+    """Confirma la nueva contraseña desde el enlace del correo y quita la obligación de cambiarla (must_change_password)."""
+
     template_name = "users/password_reset_confirm.html"
 
     def form_valid(self, form):
@@ -98,6 +100,7 @@ def _clean_admin_name(value):
 # ---------------------------------------------------------------------
 
 def _is_in_group(user, name: str) -> bool:
+    """Indica si el usuario pertenece al grupo de Django con ese nombre (ej. "Profesor")."""
     return user.groups.filter(name=name).exists()
 
 
@@ -174,6 +177,7 @@ def _build_ritmos_resumen(ritmo_actual, tipo_ritmo):
 
 
 def _forbidden(msg: str = "No tienes permiso para ver esta página."):
+    """Devuelve una respuesta 403 (acceso denegado) con el mensaje indicado."""
     return HttpResponseForbidden(msg)
 
 
@@ -211,6 +215,10 @@ def _resolve_user_club(user):
 
 
 def _perfil_belongs_to_club(perfil, club):
+    """Indica si el perfil pertenece al club, directamente o a través de su grupo.
+
+    Devuelve False si falta el perfil o el club.
+    """
     if not perfil or not club:
         return False
     if getattr(perfil, "club_id", None) == club.id:
@@ -221,6 +229,7 @@ def _perfil_belongs_to_club(perfil, club):
 
 
 def _grupo_belongs_to_club(grupo, club):
+    """Indica si el grupo pertenece al club. Devuelve False si falta alguno de los dos."""
     if not grupo or not club:
         return False
     return getattr(grupo, "club_id", None) == club.id
@@ -283,6 +292,11 @@ def _strava_store_tokens(perfil, data):
 
 @transaction.atomic
 def _strava_refresh_token(perfil):
+    """Renueva el token de acceso de Strava del perfil usando su refresh token.
+
+    Bloquea el perfil durante la operación para evitar renovaciones simultáneas.
+    Devuelve True si el perfil queda con un token de acceso válido.
+    """
     if not settings.STRAVA_ENABLED:
         return False
 
@@ -541,7 +555,7 @@ def _geocode_location(lat, lng):
         return None, None, None
     
     try:
-        # Nominatim requiere rate limiting (max 1 request/segundo)
+        # Limita las consultas a Nominatim a una por segundo.
         time.sleep(1.1)  # Esperar 1.1 segundos entre requests
 
         location = _GEOCODER.reverse(
@@ -618,18 +632,22 @@ def _geocode_location(lat, lng):
 # ---------------------------------------------------------------------
 
 def home_public(request):
+    """Página pública de inicio. Nota: no tiene ruta en urls.py ni plantilla home_public.html."""
     return render(request, "users/home_public.html")
 
 
 def healthcheck(request):
+    """Responde "ok" para verificar que el servicio está activo (usado por Render en /_health/)."""
     return HttpResponse("ok", content_type="text/plain")
 
 
 def privacy_policy(request):
+    """Muestra la política de privacidad (users/privacy.html)."""
     return render(request, "users/privacy.html")
 
 
 def logout_view(request):
+    """Cierra la sesión del usuario y lo redirige al inicio de sesión."""
     auth_logout(request)
     return redirect("login")
 
@@ -757,6 +775,7 @@ def home(request):
 
 
 def _parse_tiempo_a_segundos(value):
+    """Convierte un tiempo "mm:ss" o "hh:mm:ss" a segundos. Devuelve None si el formato no es válido."""
     if not value:
         return None
 
@@ -779,6 +798,11 @@ def _parse_tiempo_a_segundos(value):
 @login_required
 @transaction.atomic
 def registro_actividad(request):
+    """Permite a corredores y administradores marcar el cumplimiento de un entrenamiento.
+
+    GET muestra el día elegido y el mes con su estado; POST guarda si se realizó y el comentario.
+    Si no se marca ni se comenta, el registro queda como pendiente. Sin grupo, redirige al historial manual.
+    """
     es_corredor = _is_in_group(request.user, "Corredor")
     es_admin = request.user.is_superuser or _is_in_group(request.user, "Admin")
     puede_registrar = es_corredor or es_admin
@@ -929,6 +953,7 @@ def registro_actividad(request):
 
 @login_required
 def calendario(request):
+    """Muestra el calendario mensual de entrenamientos del grupo del corredor (users/calendario.html)."""
     perfil = (
         Perfil.objects
         .filter(usuario=request.user)
@@ -1018,6 +1043,7 @@ def calendario(request):
 
 @login_required
 def perfil_view(request):
+    """Muestra el perfil del usuario con sus ritmos actuales e historial (runners y trail)."""
     perfil = Perfil.objects.filter(usuario=request.user).select_related("grupo").first()
     ritmos_runners_qs = Ritmo.objects.filter(usuario=request.user, tipo="runners").order_by("-fecha", "-creado_en")
     ritmos_trail_qs = Ritmo.objects.filter(usuario=request.user, tipo="trail").order_by("-fecha", "-creado_en")
@@ -1039,6 +1065,7 @@ def perfil_view(request):
 
 @login_required
 def cambiar_password(request):
+    """Obliga a cambiar la contraseña inicial. Si ya no es obligatorio, redirige al inicio."""
     perfil = get_object_or_404(Perfil, usuario=request.user)
 
     if not perfil.must_change_password:
@@ -1066,6 +1093,10 @@ def cambiar_password(request):
 
 @login_required
 def administracion(request):
+    """
+    Vista principal del panel administrativo.
+    Restringida a usuarios con permisos de staff (Profesor/Admin).
+    """
     if not _is_staffish(request.user):
         return _forbidden()
     return render(
@@ -1086,7 +1117,7 @@ def actividad_usuarios(request):
 
     grupos = Grupo.objects.all().order_by("nombre")
 
-    # if not superuser, scope lists to the user's club
+    # Limita las listas al club del usuario cuando no es superusuario.
     user_club = None
     if not is_super:
         perfil_self = Perfil.objects.filter(usuario=request.user).select_related("club", "grupo__club").first()
@@ -1641,6 +1672,11 @@ def eliminar_entrenamiento_recurso(request, recurso_id):
 
 @login_required
 def gestion_corredores(request):
+    """Lista los corredores del club e indica cuáles tienen ritmos registrados.
+
+    Acceso: Profesor y Admin (el superusuario ve todos los clubes).
+    Plantilla: users/gestion_corredores.html
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para ver corredores.")
 
@@ -1669,6 +1705,11 @@ def gestion_corredores(request):
 @login_required
 @transaction.atomic
 def crear_corredor(request):
+    """Crea un corredor nuevo (usuario, grupo "Corredor" y perfil) en el club del profesor.
+
+    Genera una contraseña temporal, la muestra una sola vez y obliga a cambiarla
+    en el primer inicio de sesión. Acceso: Profesor y Admin.
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para crear corredores.")
 
@@ -1702,7 +1743,6 @@ def crear_corredor(request):
             perfil.nombre = nombre or user.username
             perfil.rol = "corredor"
 
-            # Si tu Perfil NO tiene apellido/correo, borra estas 2 líneas:
             perfil.apellido = apellido
             perfil.correo = email
             perfil.club = club
@@ -1733,6 +1773,10 @@ def crear_corredor(request):
 @login_required
 @transaction.atomic
 def restablecer_password_corredor(request, perfil_id):
+    """Genera una contraseña temporal para un corredor del propio club (solo POST).
+
+    El corredor deberá cambiarla al iniciar sesión. Acceso: Profesor y Admin.
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para restablecer contraseña.")
 
@@ -1762,6 +1806,10 @@ def restablecer_password_corredor(request, perfil_id):
 
 @login_required
 def editar_corredor(request, perfil_id):
+    """Edita los datos personales, grupo, metas y modalidad de un corredor del propio club.
+
+    Acceso: Profesor y Admin. Plantilla: users/editar_corredor.html
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para editar corredores.")
 
@@ -1822,6 +1870,10 @@ def editar_corredor(request, perfil_id):
 @login_required
 @transaction.atomic
 def eliminar_corredor(request, perfil_id):
+    """Elimina un corredor del propio club y su cuenta de usuario.
+
+    GET pide confirmación; POST elimina. Acceso: Profesor y Admin.
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para eliminar corredores.")
 
@@ -1840,6 +1892,10 @@ def eliminar_corredor(request, perfil_id):
 
 @login_required
 def asignar_grupo(request, perfil_id):
+    """Asigna un grupo a un corredor del propio club y actualiza su club según el grupo.
+
+    Solo se pueden elegir grupos del club del usuario. Acceso: Profesor y Admin.
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para asignar grupos.")
 
@@ -1955,10 +2011,6 @@ def editar_ritmo(request, perfil_id, ritmo_id):
     return render(request, "users/ritmo_form.html", {
         "form": form,
         "perfil": perfil,
-        "ritmo_actual": ritmo,
-        "ritmos_anteriores": [],
-        "tiene_historial": True,
-        "es_staffish": _is_staffish(request.user),
         "tipo_ritmo": ritmo.tipo,
         "editando": True,
     })
@@ -2012,7 +2064,7 @@ def gestion_grupos(request):
         .order_by("nombre")
     )
 
-    # scope grupos by club for non-superusers
+    # Para usuarios que no son superusuarios, lista únicamente los grupos de su club.
     if not request.user.is_superuser:
         user_club = _resolve_user_club(request.user)
         grupos = grupos.filter(club=user_club) if user_club else grupos.none()
@@ -2021,6 +2073,9 @@ def gestion_grupos(request):
 
 @login_required
 def crear_grupo(request):
+    """
+    Crea un grupo de entrenamiento en el club del usuario. Acceso: Profesor y Admin.
+    """
     if not _is_staffish(request.user):
         return _forbidden()
 
@@ -2039,6 +2094,7 @@ def crear_grupo(request):
 
 @login_required
 def editar_grupo(request, grupo_id):
+    """Edita el nombre y la descripción de un grupo del propio club. Acceso: Profesor y Admin."""
     if not _is_staffish(request.user):
         return _forbidden()
 
@@ -2067,6 +2123,10 @@ def editar_grupo(request, grupo_id):
 
 @login_required
 def eliminar_grupo(request, grupo_id):
+    """Elimina un grupo del propio club, solo si no tiene corredores asociados.
+
+    GET pide confirmación; POST elimina. Acceso: Profesor y Admin.
+    """
     if not _is_staffish(request.user):
         return _forbidden()
 
@@ -2208,7 +2268,6 @@ def copiar_mes(request):
         if meses_ordenados:
             meses_por_grupo[g.id] = meses_ordenados
 
-    # Formatear para el template
     meses_opciones = []
     meses_nombres = ["", "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", 
                      "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
@@ -2287,6 +2346,7 @@ def borrar_mes_calendario(request):
 
 @login_required
 def mi_grupo(request):
+    """Muestra al corredor su grupo y la lista de sus compañeros (users/mi_grupo.html)."""
     # perfil del usuario actual
     try:
         perfil = Perfil.objects.select_related("grupo", "usuario").get(usuario=request.user)
@@ -2369,7 +2429,7 @@ def estadisticas(request):
         .first()
     )
 
-    # Si no tiene rol habilitado, o no hay perfil/grupo, mostramos template con mensaje
+    # Muestra el estado vacío si falta el rol, el perfil o el grupo.
     if not perfil or not puede_ver_estadisticas:
         return render(request, "users/estadisticas.html", {
             "perfil": perfil,
@@ -2535,6 +2595,11 @@ def estadisticas(request):
     
 @login_required
 def strava_login(request):
+    """Inicia la conexión con Strava (OAuth).
+
+    Genera un valor 'state' aleatorio, lo guarda en la sesión y redirige a Strava
+    pidiendo permiso de lectura de actividades (read,activity:read_all). Bv
+    """
 
     # INICIO - Bloqueo de Strava en desarrollo
     if not settings.STRAVA_ENABLED:
@@ -2561,6 +2626,11 @@ def strava_login(request):
 @login_required
 @transaction.atomic
 def strava_disconnect(request):
+    """Desconecta Strava del perfil (solo POST).
+
+    Revoca el token en Strava y borra los tokens locales, pero conserva las
+    actividades ya guardadas. Si Strava no confirma, no se borra nada.
+    """
     if request.method != "POST":
         return _forbidden("Método no permitido.")
     if not settings.STRAVA_ENABLED:
@@ -2597,6 +2667,11 @@ def strava_disconnect(request):
 
 @login_required
 def strava_delete_data(request):
+    """Elimina los datos de Strava del perfil (solo POST).
+
+    Intenta revocar el acceso en Strava, borra todas las actividades guardadas
+    y limpia los tokens y el ID de atleta.
+    """
         # INICIO - Bloqueo de eliminación de datos Strava en desarrollo
     if not settings.STRAVA_ENABLED:
         logger.info("Eliminación de datos Strava desactivada en desarrollo")
@@ -2704,6 +2779,10 @@ def strava_callback(request):
 
 @login_required
 def strava_activities(request):
+    """Lista los corredores del club para revisar sus actividades de Strava.
+
+    Acceso: Profesor y Admin. Plantilla: users/strava_activities.html
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para ver esta sección.")
 
@@ -2731,6 +2810,11 @@ def strava_activities(request):
 
 @login_required
 def strava_activities_runner_detail(request, perfil_id):
+    """Muestra las últimas 30 actividades de Strava guardadas de un corredor del club.
+
+    Acceso: Profesor y Admin, solo para corredores de su propio club.
+    Plantilla: users/strava_activities_runner_detail.html
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para ver esta sección.")
 
@@ -2814,6 +2898,9 @@ def actividad(request):
 
 @login_required
 def historial_carreras_manual(request, perfil_id):
+    """ Muestra, agrega y elimina las carreras manuales de un corredor.
+    Acceso: el propio corredor, o un profesor o administrador. Bv
+    """
     perfil = get_object_or_404(Perfil, id=perfil_id)
     # Permitir al propio corredor ver/añadir sus marcas manuales, o profesores/admin
     if not (_is_staffish(request.user) or perfil.usuario == request.user):

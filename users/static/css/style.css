@@ -1,4 +1,4 @@
-/* ===== LOGIN / AUTH ===== */
+/* Inicio de sesión y autenticación. */
 :root {
   --page-bg: #000000;
   --page-text: #ffffff;
@@ -279,7 +279,7 @@
 
 
 
-/* ===== LAYOUT GENERAL ===== */
+/* Estructura general. */
 
 .main-header {
   background: #000;
@@ -328,7 +328,7 @@
   font-size: 14px;
 }
 
-/* ===== RESPONSIVE ===== */
+/* Diseño adaptable. */
 @media (max-width: 768px) {
   .nav-links {
     flex-wrap: wrap;
@@ -337,14 +337,14 @@
 }
 
 
-/* ===== HOME APP (después del login) ===== */
+/* Inicio tras la autenticación. */
 .app-home {
   background: #000000;
   color: var(--home-text);
   min-height: 100vh;
 }
 
-/* para que el contenido no quede debajo del menú inferior */
+/* Reserva espacio para el menú inferior. */
 .app-home .main-content{
   margin-top: 24px;
   padding-bottom: 140px;
@@ -1148,12 +1148,11 @@
   }
 }
 
-/* Botones más compactos específicamente dentro de la lista de corredores */
+/* Botones compactos en la lista de corredores. */
 .cards-grid.list-vertical .runner-actions{
   min-width: 110px;
 }
 
-/* Botón más compacto y texto centrado dentro de la lista vertical */
 .cards-grid.list-vertical .runner-actions .page-cta{
   padding:6px 10px;
   font-size:13px;
@@ -1167,7 +1166,7 @@
   white-space: nowrap;
 }
 
-/* pequeño ajuste para enlaces dentro de runner-actions que no sean .page-cta */
+/* Ajusta los enlaces secundarios de las tarjetas. */
 .cards-grid.list-vertical .runner-actions a{
   padding:6px 8px;
 }
@@ -1178,8 +1177,7 @@
   gap:14px;
 }
 
-/* CSS para usar sólo estilos y apilar las tarjetas verticalmente sin tocar plantillas */
-/* Esto afecta a cualquier contenedor con clase .cards-grid y lo convierte en lista */
+/* Apila las tarjetas cuando la cuadrícula se usa como lista. */
 .cards-grid.list-vertical{
   display: flex;
   flex-direction: column;
@@ -1518,7 +1516,7 @@
   font-weight: 900;
 }
 
-/* Estilo a inputs/textarea/select generados por Django */
+/* Campos de formularios que genera Django. */
 .app-form input,
 .app-form select,
 .app-form textarea{
@@ -1753,7 +1751,7 @@
   margin:0;
 }
 
-/* ===== CONFIRM DELETE ===== */
+/* Confirmación de eliminación. */
 .confirm-card{
   background: rgba(255,255,255,0.08);
   border: 1px solid rgba(255,255,255,0.10);
@@ -2087,17 +2085,17 @@
    FIX SCROLL GLOBAL (para páginas con bottom-nav fijo)
    ========================================================= */
 
-/* Deja espacio real para que el bottom-nav no tape contenido */
+/* Reserva espacio para el menú inferior fijo. */
 body {
   padding-bottom: 140px;
 }
 
-/* El menú fijo no debe impedir el scroll del documento */
+/* Permite desplazar el contenido con el menú fijo. */
 html, body {
   overflow-y: auto;
 }
 
-/* Seguridad: que cualquier main pueda crecer */
+/* Permite que el contenido principal crezca. */
 main {
   min-height: auto;
 }
@@ -2579,7 +2577,7 @@ main {
   .cal-cell{ min-height: 84px; padding: 8px; }
 }
 
-/* ==== MOBILE OPTIMIZATIONS - CALENDAR ==== */
+/* Calendario en pantallas pequeñas. */
 @media (max-width: 768px){
   .cal-page-topbar{
     width: min(980px, 96%);
@@ -2598,13 +2596,11 @@ main {
     color:#ffeb3b;
   }
 
-  /* Calendar wrapper */
   .cal-wrapper{
     margin-top: 16px;
     max-width: 100%;
   }
 
-  /* Top navigation bar */
   .cal-top{
     padding: 10px 10px;
   }
@@ -2617,7 +2613,7 @@ main {
     font-size: 11px;
   }
 
-  /* Larger touch targets for navigation */
+  /* Amplía el área táctil de la navegación. */
   .cal-nav{
     width: 36px;
     height: 36px;
@@ -2631,7 +2627,6 @@ main {
     touch-action: pan-x pan-y pinch-zoom;
   }
 
-  /* Calendar grid */
   .cal-grid{
     min-width: 920px;
     width: 920px;
@@ -2641,14 +2636,13 @@ main {
     overflow: visible;
   }
 
-  /* Day of week labels */
   .cal-dow{
     font-size: 10px;
     padding: 5px 0;
     margin-bottom: 4px;
   }
 
-  /* Calendar cells - compact for mobile */
+  /* Celdas compactas en pantallas pequeñas. */
   .cal-cell{
     height: auto;
     min-height: 78px;
@@ -2690,7 +2684,6 @@ main {
     word-break: break-word;
   }
 
-  /* Calendar detail section */
   .cal-detail{
     margin-top: 20px;
     padding: 20px 16px;
@@ -2728,7 +2721,7 @@ main {
     line-height: 1.4;
   }
 
-  /* User menu dropdown - larger touch targets */
+  /* Amplía el área táctil del menú de usuario. */
   .dropdown{
     min-width: 200px;
     padding: 12px;
@@ -2742,7 +2735,7 @@ main {
 }
 
 @media (max-width: 420px){
-  /* Compact calendar for small phones */
+  /* Calendario compacto en teléfonos pequeños. */
   .cal-top{
     padding: 16px 12px;
   }
@@ -2843,9 +2836,8 @@ main {
   }
 }
 
-/* ==== MOBILE OPTIMIZATIONS - PROFILE & STATS ==== */
+/* Perfil y estadísticas en pantallas pequeñas. */
 @media (max-width: 768px){
-  /* Stats section */
   .stats-grid{
     gap: 14px;
   }
@@ -2863,7 +2855,6 @@ main {
     font-size: 14px;
   }
 
-  /* Meta cards */
   .meta-card{
     padding: 16px 14px;
   }
@@ -2873,7 +2864,7 @@ main {
     margin-bottom: 10px;
   }
 
-  /* Ritmos table - larger text for readability */
+  /* Aumenta el texto de la tabla de ritmos. */
   .ritmo-head,
   .ritmo-row{
     padding: 14px 12px;
@@ -2904,7 +2895,7 @@ main {
     font-size: 14px;
   }
 
-  /* Ritmos resumen */
+  /* Resumen de ritmos. */
   .ritmo-resumen{
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
@@ -2924,7 +2915,6 @@ main {
     margin-top: 6px;
   }
 
-  /* Profile actions */
   .profile-actions{
     margin-top: 20px;
   }
@@ -2936,7 +2926,7 @@ main {
 }
 
 @media (max-width: 420px){
-  /* Compact stats for small phones */
+  /* Estadísticas en teléfonos pequeños. */
   .stat-card{
     padding: 14px 12px;
   }
@@ -2957,7 +2947,7 @@ main {
     font-size: 14px;
   }
 
-  /* Ritmos resumen stacked on small screens */
+  /* Apila el resumen de ritmos en pantallas pequeñas. */
   .ritmo-resumen{
     grid-template-columns: 1fr;
     gap: 8px;
@@ -2976,9 +2966,8 @@ main {
   }
 }
 
-/* ==== MOBILE OPTIMIZATIONS - MI GRUPO ==== */
+/* Vista Mi grupo en pantallas pequeñas. */
 @media (max-width: 768px){
-  /* Profile cards in Mi Grupo */
   .profile-card{
     padding: 24px 18px;
   }
@@ -3013,7 +3002,6 @@ main {
     margin: 18px 0 12px;
   }
 
-  /* Empty state messages */
   .empty-state{
     padding: 50px 24px;
     font-size: 16px;
@@ -3026,7 +3014,7 @@ main {
 }
 
 @media (max-width: 420px){
-  /* Compact profile cards */
+  /* Tarjetas de perfil compactas. */
   .profile-card{
     padding: 20px 16px;
   }
@@ -3372,9 +3360,8 @@ main {
 }
 
 
-/* ===== Ritmo form (layout pro) ===== */
+/* Formulario de controles de ritmo. */
 .ritmo-shell{
-  /* Mantener la estructura general como antes; solo compactar tablas. */
 }
 
 .ritmo-current-box,
@@ -3460,7 +3447,7 @@ main {
   width: 100%;
 }
 
-/* Mini-cards por zona */
+/* Tarjetas por zona. */
 .zona-card{
   background: rgba(0,0,0,.25);
   border: 1px solid rgba(255,255,255,.08);
@@ -3479,14 +3466,13 @@ main {
   color: #fff;
 }
 
-/* Min/Max lado a lado */
+/* Límites de la zona en columnas. */
 .zona-pair{
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 24px;
 }
 
-/* Labels + inputs */
 .field label{
   display: block;
   font-size: 12px;
@@ -3952,7 +3938,7 @@ main {
   font-weight: 700;
 }
 
-/* Empty */
+/* Estado sin actividades. */
 .page-wrap .empty-state{
   margin-top: 18px;
   border-radius: 16px;
@@ -3978,7 +3964,7 @@ main {
 
 .page-wrap .btn-primary:hover{ filter: brightness(1.05); }
 
-/* Responsive */
+/* Actividades en pantallas pequeñas. */
 @media (max-width: 820px){
   .activity-metrics{
     grid-template-columns: 1fr 1fr;
