@@ -1521,6 +1521,11 @@ def _build_cumplidos_filas(cumplimientos, fecha):
 
 @login_required
 def cumplimiento_cumplidos(request, grupo_id):
+    """Lista los corredores de un grupo que cumplieron el entrenamiento de una fecha.
+
+    Sin fecha válida usa el día actual; si no hay entrenamiento, vuelve a cumplimiento_hoy.
+    Acceso: Profesor y Admin, solo grupos de su club (el superusuario ve todos).
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para ver los cumplidos.")
 
@@ -1562,6 +1567,11 @@ def cumplimiento_cumplidos(request, grupo_id):
 
 @login_required
 def cumplimiento_cumplidos_todos(request):
+    """Lista los corredores que cumplieron en una fecha, reuniendo todos los grupos.
+
+    Permite filtrar por grupo y usa la misma plantilla que cumplimiento_cumplidos.
+    Acceso: Profesor y Admin, solo grupos de su club (el superusuario ve todos).
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para ver los cumplidos.")
 
