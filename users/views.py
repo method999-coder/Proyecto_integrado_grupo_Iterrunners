@@ -1223,6 +1223,10 @@ def actividad_usuarios(request):
 
 @login_required
 def gestion_calendarios(request):
+    """
+    Permite al staff gestionar los calendarios de entrenamiento por grupo.
+    Muestra un calendario mensual y permite navegar entre meses para asignar entrenamientos.
+    """
     if not _is_staffish(request.user):
         return _forbidden()
 
