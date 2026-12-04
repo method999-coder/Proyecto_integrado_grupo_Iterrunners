@@ -1964,6 +1964,11 @@ def asignar_grupo(request, perfil_id):
 
 @login_required
 def crear_ritmo(request, perfil_id):
+    """Agrega un control de ritmos a un corredor y muestra su historial.
+
+    Al guardar, la modalidad del perfil pasa a ser la del control (runners o trail).
+    Acceso: Profesor y Admin, solo corredores de su club (el superusuario, todos).
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para ingresar ritmos.")
 
@@ -2011,6 +2016,10 @@ def crear_ritmo(request, perfil_id):
 
 @login_required
 def editar_ritmo(request, perfil_id, ritmo_id):
+    """Edita un control de ritmos existente de un corredor.
+
+    Acceso: Profesor y Admin, solo corredores de su club (el superusuario, todos).
+    """
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para editar controles.")
 
@@ -2039,6 +2048,10 @@ def editar_ritmo(request, perfil_id, ritmo_id):
 
 @login_required
 def eliminar_ritmo(request, perfil_id, ritmo_id):
+    """Elimina un control de ritmos de un corredor (solo POST).
+
+    Acceso: Profesor y Admin, solo corredores de su club (el superusuario, todos).
+    """
     if request.method != "POST":
         return _forbidden("Método no permitido.")
 
