@@ -1621,6 +1621,7 @@ def cumplimiento_cumplidos_todos(request):
 
 @login_required
 def editar_entrenamiento_dia(request, grupo_id, fecha):
+    """Muestra y procesa el formulario para editar un entrenamiento diario y sus recursos."""
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para editar calendarios.")
 
