@@ -1,5 +1,11 @@
 # CHANGELOG - Iter Runners
 
+### 2026-12-04 - Documentación del código
+
+Se añadieron docstrings a las vistas, los modelos, los formularios, el panel de administración, los componentes de soporte y los scripts de mantenimiento. No cambia el comportamiento de la aplicación ni requiere migraciones. Los scripts que modifican la base de datos o muestran tokens incluyen una advertencia.
+
+Para probar localmente, ejecuta `python manage.py test`.
+
 ### 2026-12-03 - Edición de controles de ritmo
 
 La gestión permite editar el último control o uno del historial y cancelar desde el formulario. Al guardar se actualiza el control seleccionado con las mismas validaciones y permisos.
