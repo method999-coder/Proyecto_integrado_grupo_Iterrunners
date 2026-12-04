@@ -1672,6 +1672,7 @@ def editar_entrenamiento_dia(request, grupo_id, fecha):
 
 @login_required
 def eliminar_entrenamiento_recurso(request, recurso_id):
+    """Elimina un recurso asociado a un entrenamiento diario."""
     if not _is_staffish(request.user):
         return _forbidden("No tienes permiso para eliminar recursos.")
 
