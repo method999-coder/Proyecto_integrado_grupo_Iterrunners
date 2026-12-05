@@ -318,21 +318,21 @@ class StravaActividad(models.Model):
 
     @property
     def is_trail(self):
+        """Indica si la actividad es de trail (TrailRun)."""
         return self.activity_kind in {"TrailRun"}
-    """Indica si la actividad es de trail (TrailRun)."""
 
     @property
     def is_ride(self):
+        """Indica si la actividad es de ciclismo."""
         return self.activity_kind in {"Ride", "VirtualRide", "EBikeRide", "MountainBikeRide", "GravelRide", "Handcycle"}
-    """Indica si la actividad es de ciclismo."""
 
     @property
     def speed_kmh(self):
+        """Velocidad promedio en km/h, o "-" si no hay datos."""
         if not self.moving_time_s or not self.distance_m or self.moving_time_s <= 0:
             return "-"
         kmh = (float(self.distance_m) / float(self.moving_time_s)) * 3.6
         return f"{kmh:.1f} km/h"
-    """Velocidad promedio en km/h, o "-" si no hay datos."""
 
     @property
     def elev_gain_text(self):
