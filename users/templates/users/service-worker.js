@@ -51,6 +51,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Usa primero la copia guardada; si no existe, descarga el archivo y lo guarda.
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       if (cachedResponse) {
