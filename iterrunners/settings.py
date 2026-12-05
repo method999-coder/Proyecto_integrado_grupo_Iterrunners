@@ -20,6 +20,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 def _load_dotenv(dotenv_path: Path) -> None:
+    """Carga las variables del archivo .env, si existe.
+
+    Ignora líneas vacías y comentarios, y no reemplaza variables ya definidas en el entorno.
+    """
     if not dotenv_path.exists():
         return
 
@@ -35,6 +39,10 @@ def _load_dotenv(dotenv_path: Path) -> None:
 
 
 def _env_bool(key: str, default: bool = False) -> bool:
+    """Lee una variable como booleano: 1, true, yes y on son True; otro valor es False.
+
+    Si la variable no está definida, devuelve default.
+    """
     raw_value = os.getenv(key)
     if raw_value is None:
         return default
@@ -42,6 +50,7 @@ def _env_bool(key: str, default: bool = False) -> bool:
 
 
 def _env_list(key: str, default: str = "") -> list[str]:
+    """Lee una variable separada por comas y devuelve sus valores sin espacios ni vacíos."""
     raw_value = os.getenv(key, default)
     return [item.strip() for item in raw_value.split(",") if item.strip()]
 

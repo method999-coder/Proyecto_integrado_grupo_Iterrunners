@@ -1,4 +1,10 @@
 #!/usr/bin/env python
+"""Muestra el nombre y el apellido del primer perfil para revisar cómo están guardados.
+
+Solo consulta datos, en la base configurada en el entorno.
+Uso: python check_perfil.py
+"""
+
 import os
 import django
 

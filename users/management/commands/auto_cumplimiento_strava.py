@@ -8,6 +8,14 @@ from users.views import _auto_mark_cumplimiento_from_strava, _strava_sync_latest
 
 
 class Command(BaseCommand):
+    """Sincroniza Strava y marca cumplimientos de los corredores con cuenta conectada.
+
+    Si falla un corredor, informa el error y continúa con el siguiente.
+    No hace nada cuando STRAVA_ENABLED es False.
+
+    Uso: python manage.py auto_cumplimiento_strava --lookback-days 3 --per-page 30
+    """
+
     help = "Sincroniza Strava y auto-marca cumplimiento para corredores con cuenta conectada."
 
     def add_arguments(self, parser):

@@ -25,6 +25,7 @@
           <div class="card-head-inline">
             <div class="stats-title">Cumplimiento semana</div>
             <div class="stats-inline-nav">
+              {# Al cambiar de semana se conserva el mes elegido; no se puede avanzar a semanas futuras. #}
               <a class="stats-nav-btn" href="{% url 'estadisticas' %}?week_start={{ prev_week_start|date:'Y-m-d' }}&month={{ inicio_mes|date:'Y-m' }}">◀</a>
               {% if next_week_start %}
                 <a class="stats-nav-btn" href="{% url 'estadisticas' %}?week_start={{ next_week_start|date:'Y-m-d' }}&month={{ inicio_mes|date:'Y-m' }}">▶</a>
@@ -81,6 +82,7 @@
           <div class="card-head-inline">
             <div class="stats-title">Cumplimiento mes</div>
             <div class="stats-inline-nav">
+              {# Al cambiar de mes se conserva la semana elegida; no se puede avanzar a meses futuros. #}
               <a class="stats-nav-btn" href="{% url 'estadisticas' %}?week_start={{ inicio_semana|date:'Y-m-d' }}&month={{ prev_month_start|date:'Y-m' }}">◀</a>
               {% if next_month_start %}
                 <a class="stats-nav-btn" href="{% url 'estadisticas' %}?week_start={{ inicio_semana|date:'Y-m-d' }}&month={{ next_month_start|date:'Y-m' }}">▶</a>
@@ -272,6 +274,7 @@
     const fills = document.querySelectorAll('.progress-fill[data-pct]');
     fills.forEach((fill) => {
       const rawValue = parseFloat(fill.dataset.pct || '0');
+      {# Limita la barra entre 0 y 100 %, aunque se realicen más sesiones que las planificadas. #}
       const safeValue = Number.isFinite(rawValue) ? Math.max(0, Math.min(100, rawValue)) : 0;
       fill.style.width = safeValue + '%';
     });

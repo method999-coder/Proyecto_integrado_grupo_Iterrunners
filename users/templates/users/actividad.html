@@ -27,6 +27,7 @@
             </div>
             <div class="act-card-content">
               <div class="act-distance">
+                {# El ícono depende de la disciplina: trail, bicicleta o running. #}
                 {% if a.is_trail %}
                   <span class="act-icon-slot"><img class="act-discipline-icon" src="{% static 'imagen/icon-trail.svg' %}" alt="Trail" aria-hidden="true"></span>
                 {% elif a.is_ride %}
@@ -36,6 +37,7 @@
                 {% endif %}
                 {{ a.distance_km|default:"0" }}<span class="act-dist-unit">km</span>
               </div>
+              {# Junto al tiempo, muestra desnivel en trail, velocidad en bicicleta y ritmo en running. #}
               {% if a.is_trail %}
                 <div class="act-stat">
                   <div class="act-stat-label">TIEMPO</div>
@@ -65,6 +67,7 @@
                 </div>
               {% endif %}
             </div>
+            {# La frecuencia cardíaca solo aparece si Strava entregó el dato. #}
             {% if a.avg_hr_text != "-" %}
               <div class="act-hr-row">FC prom: <strong>{{ a.avg_hr_text }}</strong></div>
             {% endif %}

@@ -1,3 +1,10 @@
+"""Genera un resumen en JSON para revisar la consistencia de actividades y cumplimientos.
+
+Incluye totales, perfiles sin grupo con actividades de Strava, cumplimientos cuyo grupo
+no coincide con el del perfil y los perfiles con más actividades. Solo consulta datos.
+Uso: python tools/analyze_activities.py
+"""
+
 import os, django, json, sys
 # Añade la raíz del proyecto a sys.path para cargar los ajustes de Django.
 if '__file__' in globals():

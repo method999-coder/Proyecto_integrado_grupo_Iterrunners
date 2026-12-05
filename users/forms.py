@@ -131,6 +131,7 @@ SIGNOS_NEGATIVOS_RITMO = "-−﹣－"
 
 
 def validar_caracteres_ritmo(valor):
+    """Rechaza un ritmo con letras o signos negativos mediante ValidationError."""
     if any(caracter.isalpha() or caracter in SIGNOS_NEGATIVOS_RITMO for caracter in valor):
         raise ValidationError(MENSAJE_CARACTERES_RITMO, code="caracteres_ritmo")
 

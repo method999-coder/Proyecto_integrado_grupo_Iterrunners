@@ -1,4 +1,10 @@
 #!/usr/bin/env python
+"""Muestra las columnas de users_perfil y el nombre del primer perfil en db.sqlite3.
+
+Solo consulta datos. Lee el archivo SQLite local, no la base PostgreSQL configurada en settings.py.
+Uso: python check_db.py
+"""
+
 import os
 import django
 import sqlite3

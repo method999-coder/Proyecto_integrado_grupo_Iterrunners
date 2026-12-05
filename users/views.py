@@ -285,6 +285,7 @@ def _strava_request_tokens(**grant):
 
 
 def _strava_store_tokens(perfil, data):
+    """Asigna al perfil los tokens recibidos de Strava, sin guardarlo en la base de datos."""
     perfil.strava_access_token = data["access_token"]
     perfil.strava_refresh_token = data["refresh_token"]
     perfil.strava_expires_at = data["expires_at"]
@@ -2403,6 +2404,7 @@ def mi_grupo(request):
     
     
 def _format_seconds_to_hms(total_seconds: int) -> str:
+    """Convierte segundos a un texto como "1h 05m", o "45m 30s" si es menos de una hora."""
     total_seconds = int(total_seconds or 0)
     h = total_seconds // 3600
     m = (total_seconds % 3600) // 60
@@ -2413,6 +2415,7 @@ def _format_seconds_to_hms(total_seconds: int) -> str:
 
 
 def _format_pace_seconds_per_km(pace_s_per_km):
+    """Convierte segundos por kilómetro a "m:ss /km". Devuelve "—" si no hay ritmo."""
     if not pace_s_per_km or pace_s_per_km <= 0:
         return "—"
     pace_s = int(round(pace_s_per_km))
@@ -2422,6 +2425,7 @@ def _format_pace_seconds_per_km(pace_s_per_km):
 
 
 def _pct(realizadas: int, planificadas: int) -> int:
+    """Calcula el porcentaje entero de sesiones realizadas. Devuelve 0 si no hay planificadas."""
     if planificadas <= 0:
         return 0
     return int(round((realizadas / planificadas) * 100))

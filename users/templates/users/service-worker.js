@@ -1,3 +1,4 @@
+// Cambia este nombre para descartar la caché anterior en los dispositivos.
 const CACHE_NAME = "iterrunners-v4";
 const APP_SHELL = [
   "/static/css/style.css",
@@ -12,6 +13,7 @@ self.addEventListener("install", (event) => {
   self.skipWaiting();
 });
 
+// Al activar una versión nueva, elimina las cachés con otro nombre.
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
@@ -41,6 +43,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Solo los archivos estáticos usan caché; las páginas siempre se piden al servidor.
   const isStaticAsset = requestUrl.pathname.startsWith("/static/");
 
   if (!isStaticAsset) {
@@ -48,6 +51,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Usa primero la copia guardada; si no existe, descarga el archivo y lo guarda.
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       if (cachedResponse) {

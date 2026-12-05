@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+"""Reconstruye cumplimientos faltantes a partir de las actividades de Strava guardadas.
+
+Por defecto solo muestra los registros propuestos. Con --apply los CREA EN LA BASE DE DATOS.
+Con --fallback-carrera propone una carrera manual cuando no hay entrenamiento en la fecha.
+Solo funciona con db.sqlite3 en la raíz; con otra base de datos se detiene.
+Uso: python tools/reconstruct_from_strava.py [--apply] [--max N] [--fallback-carrera]
+"""
+
 import os, sys
 if '__file__' in globals():
     project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))

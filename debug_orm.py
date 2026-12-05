@@ -1,4 +1,11 @@
 #!/usr/bin/env python
+"""Muestra los datos del perfil del primer usuario tal como los entrega el ORM.
+
+Solo consulta datos, en la base configurada en el entorno.
+PRECAUCIÓN: imprime todos los campos del perfil, incluidos los tokens de Strava. No compartir la salida.
+Uso: python debug_orm.py
+"""
+
 import os
 import django
 
