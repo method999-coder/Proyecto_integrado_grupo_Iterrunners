@@ -37,6 +37,7 @@
                 {% endif %}
                 {{ a.distance_km|default:"0" }}<span class="act-dist-unit">km</span>
               </div>
+              {# Junto al tiempo, muestra desnivel en trail, velocidad en bicicleta y ritmo en running. #}
               {% if a.is_trail %}
                 <div class="act-stat">
                   <div class="act-stat-label">TIEMPO</div>
