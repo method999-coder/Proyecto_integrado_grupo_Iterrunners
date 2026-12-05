@@ -151,7 +151,7 @@ def _build_ritmos_resumen(ritmo_actual, tipo_ritmo):
         
     Returns:
         list: Lista de tuplas (zona, min, max) para mostrar en el template.
-              Retorna lista vacía si no hay ritmo actual.
+        Retorna lista vacía si no hay ritmo actual.
     """
     if not ritmo_actual:
         return []
@@ -409,7 +409,7 @@ def _auto_mark_cumplimiento_from_strava(perfil, lookback_days=3, min_distance_m=
     3. Si hay múltiples actividades en un día, toma la de mayor distancia.
     4. Compara con EntrenamientoDiario del grupo del corredor.
     5. Si la modalidad del entreno coincide con la actividad (trail vs runners),
-       marca el cumplimiento como realizado.
+    marca el cumplimiento como realizado.
     
     Restricciones:
     - No sobrescribe cumplimientos con comentarios manuales (respeto al profesor).
@@ -2348,7 +2348,8 @@ def borrar_mes_calendario(request):
 
     first_day = datetime(year, month, 1).date()
     last_day = (first_day.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
-
+    
+    # Limita la eliminación a los entrenamientos del grupo y mes seleccionados.
     queryset = EntrenamientoDiario.objects.filter(
         grupo=grupo,
         fecha__range=(first_day, last_day),
@@ -2432,7 +2433,7 @@ def estadisticas(request):
     Dashboard de estadísticas del corredor.
     Muestra cumplimiento semanal/mensual y volumen de entrenamiento
     (km, tiempo, elevación, ritmo) desde Strava.
-    
+
     Args:
         request: Petición HTTP con parámetros GET (week_start, month).
     Returns:
@@ -2750,6 +2751,7 @@ def strava_callback(request):
         return redirect("home")
 
     code = request.GET.get("code")
+    # Valida el estado OAuth para prevenir solicitudes de vinculación no autorizadas.
     state = request.GET.get("state", "")
     expected_state = request.session.pop("strava_oauth_state", None)
     if not expected_state or not constant_time_compare(state, expected_state):
