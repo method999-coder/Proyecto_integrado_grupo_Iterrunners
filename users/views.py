@@ -2247,7 +2247,8 @@ def borrar_mes_calendario(request):
 
     first_day = datetime(year, month, 1).date()
     last_day = (first_day.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
-
+    
+    # Limita la eliminación a los entrenamientos del grupo y mes seleccionados.
     queryset = EntrenamientoDiario.objects.filter(
         grupo=grupo,
         fecha__range=(first_day, last_day),
