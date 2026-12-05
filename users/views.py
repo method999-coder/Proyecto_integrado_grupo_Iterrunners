@@ -98,6 +98,7 @@ def _clean_admin_name(value):
 # ---------------------------------------------------------------------
 
 def _is_in_group(user, name: str) -> bool:
+    # Verifica si el usuario pertenece al grupo asociado al rol indicado.
     return user.groups.filter(name=name).exists()
 
 
