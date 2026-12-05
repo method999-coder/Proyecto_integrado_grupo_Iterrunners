@@ -2623,6 +2623,7 @@ def strava_callback(request):
         return redirect("home")
 
     code = request.GET.get("code")
+    # Valida el estado OAuth para prevenir solicitudes de vinculación no autorizadas.
     state = request.GET.get("state", "")
     expected_state = request.session.pop("strava_oauth_state", None)
     if not expected_state or not constant_time_compare(state, expected_state):
