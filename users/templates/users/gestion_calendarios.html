@@ -171,6 +171,7 @@
     const dayCells = document.querySelectorAll('.cal-cell[href]');
     if (!dayCells.length) return;
 
+    {# Un clic selecciona el día y el doble clic lo edita; la espera de 220 ms permite distinguirlos. #}
     dayCells.forEach((cell) => {
       const selectUrl = cell.getAttribute('href');
       const editUrl = cell.dataset.editUrl;
