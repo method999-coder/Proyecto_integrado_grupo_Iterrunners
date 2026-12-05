@@ -27,6 +27,7 @@
             </div>
             <div class="act-card-content">
               <div class="act-distance">
+                {# El ícono depende de la disciplina: trail, bicicleta o running. #}
                 {% if a.is_trail %}
                   <span class="act-icon-slot"><img class="act-discipline-icon" src="{% static 'imagen/icon-trail.svg' %}" alt="Trail" aria-hidden="true"></span>
                 {% elif a.is_ride %}
