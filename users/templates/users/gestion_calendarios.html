@@ -93,6 +93,7 @@
 
         {% for week in weeks %}
           {% for cell in week %}
+            {# Los días de otros meses quedan vacíos para completar la semana. #}
             {% if not cell.in_month %}
               <div class="cal-cell muted"></div>
             {% else %}
