@@ -65,6 +65,7 @@
     <a href="{% url 'copiar_mes' %}?grupo={{ grupo.id }}&month={{ current.month }}&year={{ current.year }}" class="btn-action btn-secondary">
       <span class="btn-ico" aria-hidden="true">📋</span><span>Copiar mes</span>
     </a>
+    {# Pide confirmación porque borrar el mes no se puede deshacer. #}
     <form method="post" action="{% url 'borrar_mes_calendario' %}" style="display:inline;"
           onsubmit="return confirm('Se borraran TODOS los entrenamientos de {{ grupo.nombre }} en {{ current|date:"F Y" }}. Esta accion no se puede deshacer. ¿Deseas continuar?');">
       {% csrf_token %}
