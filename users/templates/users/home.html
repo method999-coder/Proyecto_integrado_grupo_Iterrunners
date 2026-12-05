@@ -20,6 +20,7 @@
         <a href="{{ perfil_url }}" data-menu-item="perfil">Perfil/Ritmos</a>
         <a href="{{ calendario_url }}" data-menu-item="calendario">Calendario</a>
 
+        {# Desconectar conserva las actividades guardadas; eliminar datos también las borra. #}
         {% if strava_conectado %}
           <form method="post" action="{% url 'strava_disconnect' %}">
             {% csrf_token %}
