@@ -43,6 +43,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Solo los archivos estáticos usan caché; las páginas siempre se piden al servidor.
   const isStaticAsset = requestUrl.pathname.startsWith("/static/");
 
   if (!isStaticAsset) {
