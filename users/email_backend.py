@@ -8,6 +8,11 @@ from django.core.mail.backends.base import BaseEmailBackend
 
 
 class BrevoEmailBackend(BaseEmailBackend):
+    """Backend de correo que envía mensajes de texto plano con Brevo.
+
+    Se usa cuando BREVO_EMAIL_ENABLED es True.
+    """
+
     def send_messages(self, email_messages):
         sent = 0
         for message in email_messages or ():
