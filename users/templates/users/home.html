@@ -127,6 +127,7 @@
         {% for nombre, minimo, maximo in ritmos_resumen %}
           {% if minimo or maximo %}
             {% with zona=nombre|upper %}
+              {# Las zonas de running y trail comparten colores: REG equivale a Z0, R1 a Z1 y así sucesivamente. #}
               <div class="home-ritmo-row {% if zona == 'REG' or zona == 'Z0' %}home-ritmo-reg{% elif zona == 'R1' or zona == 'Z1' %}home-ritmo-r1{% elif zona == 'R2' or zona == 'Z2' %}home-ritmo-r2{% elif zona == 'R3' or zona == 'Z3' %}home-ritmo-r3{% elif zona == 'UL' or zona == 'Z4' %}home-ritmo-ul{% elif zona == 'CA' or zona == 'Z5' %}home-ritmo-ca{% elif zona == 'CAN' or zona == 'Z6' %}home-ritmo-can{% else %}home-ritmo-default{% endif %}">
                 <span class="home-ritmo-zona">{{ nombre }}</span>
                 <span class="home-ritmo-rango">{{ minimo|default:'-' }}{% if minimo and maximo %} - {% endif %}{{ maximo|default:'' }}</span>
