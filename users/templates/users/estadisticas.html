@@ -274,6 +274,7 @@
     const fills = document.querySelectorAll('.progress-fill[data-pct]');
     fills.forEach((fill) => {
       const rawValue = parseFloat(fill.dataset.pct || '0');
+      {# Limita la barra entre 0 y 100 %, aunque se realicen más sesiones que las planificadas. #}
       const safeValue = Number.isFinite(rawValue) ? Math.max(0, Math.min(100, rawValue)) : 0;
       fill.style.width = safeValue + '%';
     });
