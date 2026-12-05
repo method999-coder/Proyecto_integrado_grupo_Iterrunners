@@ -50,6 +50,7 @@ def _env_bool(key: str, default: bool = False) -> bool:
 
 
 def _env_list(key: str, default: str = "") -> list[str]:
+    """Lee una variable separada por comas y devuelve sus valores sin espacios ni vacíos."""
     raw_value = os.getenv(key, default)
     return [item.strip() for item in raw_value.split(",") if item.strip()]
 
