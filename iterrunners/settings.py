@@ -39,6 +39,10 @@ def _load_dotenv(dotenv_path: Path) -> None:
 
 
 def _env_bool(key: str, default: bool = False) -> bool:
+    """Lee una variable como booleano: 1, true, yes y on son True; otro valor es False.
+
+    Si la variable no está definida, devuelve default.
+    """
     raw_value = os.getenv(key)
     if raw_value is None:
         return default
