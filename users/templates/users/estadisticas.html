@@ -82,6 +82,7 @@
           <div class="card-head-inline">
             <div class="stats-title">Cumplimiento mes</div>
             <div class="stats-inline-nav">
+              {# Al cambiar de mes se conserva la semana elegida; no se puede avanzar a meses futuros. #}
               <a class="stats-nav-btn" href="{% url 'estadisticas' %}?week_start={{ inicio_semana|date:'Y-m-d' }}&month={{ prev_month_start|date:'Y-m' }}">◀</a>
               {% if next_month_start %}
                 <a class="stats-nav-btn" href="{% url 'estadisticas' %}?week_start={{ inicio_semana|date:'Y-m-d' }}&month={{ next_month_start|date:'Y-m' }}">▶</a>
