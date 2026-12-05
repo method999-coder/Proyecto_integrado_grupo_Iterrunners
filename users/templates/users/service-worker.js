@@ -1,3 +1,4 @@
+// Cambia este nombre para descartar la caché anterior en los dispositivos.
 const CACHE_NAME = "iterrunners-v4";
 const APP_SHELL = [
   "/static/css/style.css",
