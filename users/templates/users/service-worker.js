@@ -13,6 +13,7 @@ self.addEventListener("install", (event) => {
   self.skipWaiting();
 });
 
+// Al activar una versión nueva, elimina las cachés con otro nombre.
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
