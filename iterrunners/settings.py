@@ -20,6 +20,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 def _load_dotenv(dotenv_path: Path) -> None:
+    """Carga las variables del archivo .env, si existe.
+
+    Ignora líneas vacías y comentarios, y no reemplaza variables ya definidas en el entorno.
+    """
     if not dotenv_path.exists():
         return
 
