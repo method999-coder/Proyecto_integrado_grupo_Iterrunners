@@ -67,6 +67,7 @@
                 </div>
               {% endif %}
             </div>
+            {# La frecuencia cardíaca solo aparece si Strava entregó el dato. #}
             {% if a.avg_hr_text != "-" %}
               <div class="act-hr-row">FC prom: <strong>{{ a.avg_hr_text }}</strong></div>
             {% endif %}
