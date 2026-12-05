@@ -270,6 +270,7 @@
       }
     });
 
+    {# Un clic en cualquier otra parte de la página cierra el menú. #}
     document.addEventListener("click", function () {
       dd.setAttribute("hidden", "");
       btn.setAttribute("aria-expanded", "false");
