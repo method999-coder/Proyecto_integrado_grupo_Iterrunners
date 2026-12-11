@@ -1013,21 +1013,27 @@ def calendario(request):
                 row.append({"date": d, "in_month": True, "item": entrenos_by_date.get(d)})
         weeks.append(row)
 
-    # día seleccionado
+    # Solo se seleccionan días del mes visible.
     selected = None
-    selected_item = None
     qdate = request.GET.get("date")  # "YYYY-MM-DD"
     if qdate:
         try:
-            selected = datetime.strptime(qdate, "%Y-%m-%d").date()
-            if selected.month == current.month and selected.year == current.year:
-                selected_item = entrenos_by_date.get(selected)
-        except Exception:
-            selected = None
-            selected_item = None
+            requested_date = datetime.strptime(qdate, "%Y-%m-%d").date()
+        except ValueError:
+            pass
+        else:
+            if first_day <= requested_date <= last_day:
+                selected = requested_date
+    selected_item = entrenos_by_date.get(selected)
 
     prev_month = (current.replace(day=1) - timedelta(days=1)).replace(day=1)
     next_month = (current.replace(day=28) + timedelta(days=4)).replace(day=1)
+    prev_selected = next_selected = None
+    if selected:
+        prev_last_day = calendar.monthrange(prev_month.year, prev_month.month)[1]
+        next_last_day = calendar.monthrange(next_month.year, next_month.month)[1]
+        prev_selected = prev_month.replace(day=min(selected.day, prev_last_day))
+        next_selected = next_month.replace(day=min(selected.day, next_last_day))
 
     return render(request, "users/calendario.html", {
         "perfil": perfil,
@@ -1036,6 +1042,8 @@ def calendario(request):
         "current": current,
         "prev_month": prev_month,
         "next_month": next_month,
+        "prev_selected": prev_selected,
+        "next_selected": next_selected,
         "today": today,
         "selected": selected,
         "selected_item": selected_item,

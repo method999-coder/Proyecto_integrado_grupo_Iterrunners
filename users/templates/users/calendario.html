@@ -23,12 +23,12 @@
 
 {% else %}
   <div class="cal-top">
-    <a class="cal-nav" href="?m={{ prev_month|date:'Y-m' }}{% if selected %}&date={{ selected|date:'Y-m-d' }}{% endif %}">◀</a>
+    <a class="cal-nav" href="?m={{ prev_month|date:'Y-m' }}{% if prev_selected %}&amp;date={{ prev_selected|date:'Y-m-d' }}{% endif %}">◀</a>
     <div class="cal-title">
       {{ current|date:"F Y" }}
       <div class="cal-sub">{{ grupo.nombre }}</div>
     </div>
-    <a class="cal-nav" href="?m={{ next_month|date:'Y-m' }}{% if selected %}&date={{ selected|date:'Y-m-d' }}{% endif %}">▶</a>
+    <a class="cal-nav" href="?m={{ next_month|date:'Y-m' }}{% if next_selected %}&amp;date={{ next_selected|date:'Y-m-d' }}{% endif %}">▶</a>
   </div>
 
   <div class="cal-grid-scroll">
