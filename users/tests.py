@@ -112,6 +112,80 @@ class CriticalViewsTests(TestCase):
 		grupo = Grupo.objects.create(nombre=group_name, club=club)
 		return club, grupo
 
+	def test_crear_grupo_rechaza_duplicados_y_conserva_el_formulario(self):
+		club, grupo = self._create_club_and_group("Club Grupos", "Fondo Largo")
+		profesor, _ = self._create_user_with_profile("profesor-grupos", "profesor", "Profesor", grupo)
+		self.client.force_login(profesor)
+		url = reverse("crear_grupo")
+		for nombre in ("Fondo Largo", "fondo largo", "  FONDO   LARGO  "):
+			with self.subTest(nombre=nombre):
+				datos = {"nombre": nombre, "descripcion": "Descripción ingresada"}
+				respuesta = self.client.post(url, datos)
+				form = respuesta.context["form"]
+				self.assertFormError(form, "nombre", "Ya existe un grupo con este nombre en el club")
+				self.assertEqual(form["nombre"].value(), nombre)
+				self.assertEqual(form["descripcion"].value(), datos["descripcion"])
+				self.assertContains(respuesta, "Ya existe un grupo con este nombre en el club")
+				self.assertEqual(Grupo.objects.filter(club=club).count(), 1)
+
+	def test_crear_grupo_acepta_el_mismo_nombre_en_otro_club(self):
+		self._create_club_and_group("Club Origen", "Fondo Largo")
+		club, grupo = self._create_club_and_group("Club Destino", "Grupo Base")
+		profesor, _ = self._create_user_with_profile("profesor-destino", "profesor", "Profesor", grupo)
+		self.client.force_login(profesor)
+		respuesta = self.client.post(reverse("crear_grupo"), {"nombre": "Fondo Largo"})
+		self.assertRedirects(respuesta, reverse("gestion_grupos"))
+		self.assertTrue(Grupo.objects.filter(club=club, nombre="Fondo Largo").exists())
+
+	def test_editar_grupo_conserva_nombre_propio_y_rechaza_duplicar_otro(self):
+		club, grupo = self._create_club_and_group("Club Edición", "Grupo Base")
+		Grupo.objects.create(club=club, nombre="Fondo  Largo")
+		profesor, _ = self._create_user_with_profile("profesor-editar-grupo", "profesor", "Profesor", grupo)
+		_, corredor = self._create_user_with_profile("corredor-del-grupo", "corredor", "Corredor", grupo)
+		entrenamiento = EntrenamientoDiario.objects.create(grupo=grupo, fecha=date(2026, 12, 11))
+		self.client.force_login(profesor)
+		url = reverse("editar_grupo", args=[grupo.pk])
+
+		respuesta = self.client.post(url, {"nombre": "fondo largo", "descripcion": "Cambio rechazado"})
+		self.assertFormError(respuesta.context["form"], "nombre", "Ya existe un grupo con este nombre en el club")
+		grupo.refresh_from_db()
+		self.assertEqual((grupo.nombre, grupo.descripcion), ("Grupo Base", ""))
+
+		for nombre in ("Grupo Base", "Grupo Nuevo"):
+			with self.subTest(nombre=nombre):
+				respuesta = self.client.post(url, {"nombre": nombre, "descripcion": "Descripción actualizada"})
+				self.assertRedirects(respuesta, reverse("gestion_grupos"))
+				grupo.refresh_from_db()
+				self.assertEqual((grupo.nombre, grupo.descripcion), (nombre, "Descripción actualizada"))
+		corredor.refresh_from_db()
+		entrenamiento.refresh_from_db()
+		self.assertEqual(corredor.grupo_id, grupo.pk)
+		self.assertEqual(entrenamiento.grupo_id, grupo.pk)
+
+	def test_django_admin_valida_nombres_de_grupo_segun_el_club_elegido(self):
+		club, grupo = self._create_club_and_group("Club Admin Uno", "Fondo Largo")
+		otro_club, otro_grupo = self._create_club_and_group("Club Admin Dos", "Grupo Base")
+		admin, _ = self._create_user_with_profile("admin-grupos", "admin", "Admin", otro_grupo, is_superuser=True)
+		self.client.force_login(admin)
+		crear = reverse("admin:users_grupo_add")
+		editar = reverse("admin:users_grupo_change", args=[grupo.pk])
+		listado = reverse("admin:users_grupo_changelist")
+		datos = {"nombre": "  FONDO   LARGO  ", "descripcion": "Descripción de Admin", "club": club.pk}
+
+		respuesta = self.client.post(crear, datos)
+		form = respuesta.context["adminform"].form
+		self.assertFormError(form, "nombre", "Ya existe un grupo con este nombre en el club")
+		self.assertEqual(form["descripcion"].value(), datos["descripcion"])
+		self.assertEqual(Grupo.objects.filter(club=club).count(), 1)
+
+		self.assertRedirects(self.client.post(editar, {**datos, "nombre": grupo.nombre}), listado)
+		self.assertRedirects(self.client.post(crear, {**datos, "club": otro_club.pk}), listado)
+		respuesta = self.client.post(editar, {**datos, "club": otro_club.pk})
+		self.assertFormError(respuesta.context["adminform"].form, "nombre", "Ya existe un grupo con este nombre en el club")
+		grupo.refresh_from_db()
+		self.assertEqual(grupo.club_id, club.pk)
+		self.assertTrue(Grupo.objects.filter(club=otro_club, nombre="FONDO   LARGO").exists())
+
 	def test_crear_ritmo_rechaza_post_invalido_y_conserva_valores(self):
 		_, grupo = self._create_club_and_group("Club Ritmos", "Grupo Ritmos")
 		profesor, _ = self._create_user_with_profile("profesor-ritmos", "profesor", "Profesor", grupo)
@@ -459,6 +533,66 @@ class CriticalViewsTests(TestCase):
 		self.assertEqual(len(response.context["grupos_data"]), 1)
 		self.assertEqual(response.context["grupos_data"][0]["total_corredores"], 1)
 		self.assertEqual(response.context["grupos_data"][0]["total_realizadas"], 1)
+
+	def test_calendario_navega_al_dia_valido_del_mes_destino(self):
+		_, grupo = self._create_club_and_group("Club Navegación", "Grupo Navegación")
+		corredor, _ = self._create_user_with_profile("corredor-calendario", "corredor", "Corredor", grupo)
+		self.client.force_login(corredor)
+		url = reverse("calendario")
+		casos = (
+			(date(2026, 12, 15), date(2027, 1, 15), "▶"),
+			(date(2027, 1, 15), date(2026, 12, 15), "◀"),
+			(date(2027, 1, 31), date(2027, 2, 28), "▶"),
+			(date(2028, 1, 31), date(2028, 2, 29), "▶"),
+			(date(2027, 3, 31), date(2027, 2, 28), "◀"),
+			(date(2027, 5, 31), date(2027, 4, 30), "◀"),
+		)
+		for origen, destino, flecha in casos:
+			with self.subTest(origen=origen, destino=destino):
+				pagina = self.client.get(url, {"m": origen.strftime("%Y-%m"), "date": origen.isoformat()})
+				destino_url = f"?m={destino:%Y-%m}&date={destino.isoformat()}"
+				href = destino_url.replace("&", "&amp;")
+				self.assertContains(pagina, f'<a class="cal-nav" href="{href}">{flecha}</a>')
+				detalle = self.client.get(f"{url}{destino_url}")
+				self.assertEqual(detalle.context["current"], destino.replace(day=1))
+				self.assertEqual(detalle.context["selected"], destino)
+				self.assertContains(detalle, 'class="cal-detail"')
+				self.assertContains(detalle, '<div class="detail-desc">Descanso</div>', html=True)
+
+	def test_calendario_omite_seleccion_ausente_o_fuera_del_mes(self):
+		_, grupo = self._create_club_and_group("Club Selección", "Grupo Selección")
+		corredor, _ = self._create_user_with_profile("corredor-seleccion", "corredor", "Corredor", grupo)
+		self.client.force_login(corredor)
+		url = reverse("calendario")
+		for fecha in (None, "2026-12-15", "2026-01-15", "2027-02-30"):
+			with self.subTest(fecha=fecha):
+				consulta = {"m": "2027-01"}
+				if fecha is not None:
+					consulta["date"] = fecha
+				pagina = self.client.get(url, consulta)
+				self.assertIsNone(pagina.context["selected"])
+				self.assertNotContains(pagina, 'class="cal-detail"')
+				self.assertContains(pagina, '<a class="cal-nav" href="?m=2026-12">◀</a>')
+				self.assertContains(pagina, '<a class="cal-nav" href="?m=2027-02">▶</a>')
+
+	def test_calendario_muestra_el_entrenamiento_del_grupo_al_navegar(self):
+		club, grupo = self._create_club_and_group("Club Consulta", "Grupo Corredor")
+		otro_grupo = Grupo.objects.create(nombre="Otro grupo", club=club)
+		corredor, _ = self._create_user_with_profile("corredor-consulta", "corredor", "Corredor", grupo)
+		fecha = date(2027, 2, 28)
+		entrenamiento = EntrenamientoDiario.objects.create(grupo=grupo, fecha=fecha, titulo="Rodaje del grupo")
+		EntrenamientoDiario.objects.create(grupo=otro_grupo, fecha=fecha, titulo="Otro entrenamiento")
+		EntrenamientoDiario.objects.create(grupo=grupo, fecha=date(2027, 1, 31), titulo="Entrenamiento de enero")
+		self.client.force_login(corredor)
+		url = reverse("calendario")
+		origen = self.client.get(url, {"m": "2027-01", "date": "2027-01-31"})
+		self.assertContains(origen, 'href="?m=2027-02&amp;date=2027-02-28"')
+		for _ in range(2):
+			pagina = self.client.get(url, {"m": "2027-02", "date": fecha.isoformat()})
+			self.assertEqual(pagina.context["selected_item"], entrenamiento)
+			self.assertContains(pagina, '<div class="detail-name">Rodaje del grupo</div>', html=True)
+			self.assertNotContains(pagina, "Otro entrenamiento")
+			self.assertNotContains(pagina, "Entrenamiento de enero")
 
 	def test_copiar_mes_copies_only_valid_days(self):
 		club, source_group = self._create_club_and_group("Club Calendario", "Origen")

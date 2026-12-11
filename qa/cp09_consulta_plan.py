@@ -35,7 +35,6 @@ clave_corredor = getpass("Contraseña Corredor: ")
 profesor = None
 corredor = None
 
-observaciones = []
 
 
 def visible(driver, selector):
@@ -514,32 +513,10 @@ try:
     # 9. Comprobar navegación con día seleccionado
     navegar_mes(1, "2027-02")
 
-    fecha_arrastrada = parametros(
-        corredor
-    ).get("date", [""])[0]
-
-    if (
-        fecha_arrastrada
-        and not fecha_arrastrada.startswith("2027-02")
-    ):
-        mensaje = (
-            "La navegación conserva una fecha "
-            "que pertenece al mes anterior."
-        )
-
-        observaciones.append(mensaje)
-
-        evidencia(
-            corredor,
-            "OBSERVACION_NAVEGACION"
-        )
-
-        print("OBSERVACIÓN:", mensaje)
-
-    else:
-        print(
-            "Navegación con fecha seleccionada: OK"
-        )
+    esperar_parametro(corredor, "date", "2027-02-15")
+    assert "selected" in celda(corredor, "2027-02-15").get_attribute("class").split()
+    assert "15 de febrero" in visible(corredor, ".cal-detail-title").text.lower()
+    print("Navegación con fecha seleccionada: OK")
 
     # 10. Consultar un día sin entrenamiento
     abrir_mes_corredor(MES)
@@ -581,14 +558,7 @@ try:
 
     print("Regreso a Inicio: OK")
 
-    if observaciones:
-        print("\nCP-09: APROBADO CON OBSERVACIONES")
-
-        for observacion in observaciones:
-            print("-", observacion)
-
-    else:
-        print("\nCP-09: APROBADO")
+    print("\nCP-09: APROBADO")
 
 except Exception as error:
     for nombre, navegador in [

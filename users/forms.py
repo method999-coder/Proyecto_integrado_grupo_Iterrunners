@@ -168,8 +168,34 @@ class RitmoForm(forms.ModelForm):
         }
 
 
+def _normalizar_nombre_grupo(nombre):
+    return " ".join(nombre.split()).casefold()
+
+
 class GrupoForm(forms.ModelForm):
     """Formulario para crear/editar grupos de entrenamiento."""
+
+    def __init__(self, *args, club=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.club = club
+
+    def clean(self):
+        datos = super().clean()
+        nombre = datos.get("nombre")
+        club = datos.get("club") if "club" in self.fields else self.club
+        if not nombre or club is None:
+            return datos
+
+        clave = _normalizar_nombre_grupo(nombre)
+        if self.instance.pk is not None and club.pk == self.instance.club_id:
+            if clave == _normalizar_nombre_grupo(self.instance.nombre):
+                return datos
+
+        nombres = Grupo.objects.filter(club=club).exclude(pk=self.instance.pk).values_list("nombre", flat=True)
+        if any(_normalizar_nombre_grupo(existente) == clave for existente in nombres.iterator()):
+            self.add_error("nombre", "Ya existe un grupo con este nombre en el club")
+        return datos
+
     class Meta:
         model = Grupo
         fields = ["nombre", "descripcion"]
@@ -177,6 +203,12 @@ class GrupoForm(forms.ModelForm):
             "nombre": forms.TextInput(attrs={"placeholder": "Ej: 10K, 5K, Intermedio"}),
             "descripcion": forms.Textarea(attrs={"rows": 3, "placeholder": "Descripción opcional del grupo"}),
         }
+
+
+class GrupoAdminForm(GrupoForm):
+    class Meta(GrupoForm.Meta):
+        fields = ["nombre", "descripcion", "club"]
+        widgets = {}
 
 
 class EntrenamientoDiarioForm(forms.ModelForm):
