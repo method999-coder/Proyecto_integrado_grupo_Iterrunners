@@ -112,6 +112,80 @@ class CriticalViewsTests(TestCase):
 		grupo = Grupo.objects.create(nombre=group_name, club=club)
 		return club, grupo
 
+	def test_crear_grupo_rechaza_duplicados_y_conserva_el_formulario(self):
+		club, grupo = self._create_club_and_group("Club Grupos", "Fondo Largo")
+		profesor, _ = self._create_user_with_profile("profesor-grupos", "profesor", "Profesor", grupo)
+		self.client.force_login(profesor)
+		url = reverse("crear_grupo")
+		for nombre in ("Fondo Largo", "fondo largo", "  FONDO   LARGO  "):
+			with self.subTest(nombre=nombre):
+				datos = {"nombre": nombre, "descripcion": "Descripción ingresada"}
+				respuesta = self.client.post(url, datos)
+				form = respuesta.context["form"]
+				self.assertFormError(form, "nombre", "Ya existe un grupo con este nombre en el club")
+				self.assertEqual(form["nombre"].value(), nombre)
+				self.assertEqual(form["descripcion"].value(), datos["descripcion"])
+				self.assertContains(respuesta, "Ya existe un grupo con este nombre en el club")
+				self.assertEqual(Grupo.objects.filter(club=club).count(), 1)
+
+	def test_crear_grupo_acepta_el_mismo_nombre_en_otro_club(self):
+		self._create_club_and_group("Club Origen", "Fondo Largo")
+		club, grupo = self._create_club_and_group("Club Destino", "Grupo Base")
+		profesor, _ = self._create_user_with_profile("profesor-destino", "profesor", "Profesor", grupo)
+		self.client.force_login(profesor)
+		respuesta = self.client.post(reverse("crear_grupo"), {"nombre": "Fondo Largo"})
+		self.assertRedirects(respuesta, reverse("gestion_grupos"))
+		self.assertTrue(Grupo.objects.filter(club=club, nombre="Fondo Largo").exists())
+
+	def test_editar_grupo_conserva_nombre_propio_y_rechaza_duplicar_otro(self):
+		club, grupo = self._create_club_and_group("Club Edición", "Grupo Base")
+		Grupo.objects.create(club=club, nombre="Fondo  Largo")
+		profesor, _ = self._create_user_with_profile("profesor-editar-grupo", "profesor", "Profesor", grupo)
+		_, corredor = self._create_user_with_profile("corredor-del-grupo", "corredor", "Corredor", grupo)
+		entrenamiento = EntrenamientoDiario.objects.create(grupo=grupo, fecha=date(2026, 12, 11))
+		self.client.force_login(profesor)
+		url = reverse("editar_grupo", args=[grupo.pk])
+
+		respuesta = self.client.post(url, {"nombre": "fondo largo", "descripcion": "Cambio rechazado"})
+		self.assertFormError(respuesta.context["form"], "nombre", "Ya existe un grupo con este nombre en el club")
+		grupo.refresh_from_db()
+		self.assertEqual((grupo.nombre, grupo.descripcion), ("Grupo Base", ""))
+
+		for nombre in ("Grupo Base", "Grupo Nuevo"):
+			with self.subTest(nombre=nombre):
+				respuesta = self.client.post(url, {"nombre": nombre, "descripcion": "Descripción actualizada"})
+				self.assertRedirects(respuesta, reverse("gestion_grupos"))
+				grupo.refresh_from_db()
+				self.assertEqual((grupo.nombre, grupo.descripcion), (nombre, "Descripción actualizada"))
+		corredor.refresh_from_db()
+		entrenamiento.refresh_from_db()
+		self.assertEqual(corredor.grupo_id, grupo.pk)
+		self.assertEqual(entrenamiento.grupo_id, grupo.pk)
+
+	def test_django_admin_valida_nombres_de_grupo_segun_el_club_elegido(self):
+		club, grupo = self._create_club_and_group("Club Admin Uno", "Fondo Largo")
+		otro_club, otro_grupo = self._create_club_and_group("Club Admin Dos", "Grupo Base")
+		admin, _ = self._create_user_with_profile("admin-grupos", "admin", "Admin", otro_grupo, is_superuser=True)
+		self.client.force_login(admin)
+		crear = reverse("admin:users_grupo_add")
+		editar = reverse("admin:users_grupo_change", args=[grupo.pk])
+		listado = reverse("admin:users_grupo_changelist")
+		datos = {"nombre": "  FONDO   LARGO  ", "descripcion": "Descripción de Admin", "club": club.pk}
+
+		respuesta = self.client.post(crear, datos)
+		form = respuesta.context["adminform"].form
+		self.assertFormError(form, "nombre", "Ya existe un grupo con este nombre en el club")
+		self.assertEqual(form["descripcion"].value(), datos["descripcion"])
+		self.assertEqual(Grupo.objects.filter(club=club).count(), 1)
+
+		self.assertRedirects(self.client.post(editar, {**datos, "nombre": grupo.nombre}), listado)
+		self.assertRedirects(self.client.post(crear, {**datos, "club": otro_club.pk}), listado)
+		respuesta = self.client.post(editar, {**datos, "club": otro_club.pk})
+		self.assertFormError(respuesta.context["adminform"].form, "nombre", "Ya existe un grupo con este nombre en el club")
+		grupo.refresh_from_db()
+		self.assertEqual(grupo.club_id, club.pk)
+		self.assertTrue(Grupo.objects.filter(club=otro_club, nombre="FONDO   LARGO").exists())
+
 	def test_crear_ritmo_rechaza_post_invalido_y_conserva_valores(self):
 		_, grupo = self._create_club_and_group("Club Ritmos", "Grupo Ritmos")
 		profesor, _ = self._create_user_with_profile("profesor-ritmos", "profesor", "Profesor", grupo)

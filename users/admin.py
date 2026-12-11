@@ -4,6 +4,7 @@ from django.db import transaction
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 from django.contrib.auth.models import User
 from django.utils.translation import gettext_lazy as _
+from .forms import GrupoAdminForm
 from .models import CumplimientoEntrenamiento, EntrenamientoDiario, Grupo, Perfil, Ritmo, Club
 
 
@@ -59,6 +60,7 @@ admin.site.register(User, CustomUserAdmin)
 class GrupoAdmin(admin.ModelAdmin):
     """Administra los grupos. Solo el superusuario ve todos; los demás ven los de su club."""
 
+    form = GrupoAdminForm
     list_display = ("nombre", "descripcion", "club")
     search_fields = ("nombre",)
     def get_queryset(self, request):

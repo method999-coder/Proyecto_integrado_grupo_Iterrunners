@@ -2108,10 +2108,11 @@ def crear_grupo(request):
         return _forbidden()
 
     if request.method == "POST":
-        form = GrupoForm(request.POST)
+        club = _resolve_user_club(request.user)
+        form = GrupoForm(request.POST, club=club)
         if form.is_valid():
             grupo = form.save(commit=False)
-            grupo.club = _resolve_user_club(request.user)
+            grupo.club = club
             grupo.save()
             return redirect("gestion_grupos")
     else:
@@ -2133,10 +2134,11 @@ def editar_grupo(request, grupo_id):
             return _forbidden()
 
     if request.method == "POST":
-        form = GrupoForm(request.POST, instance=grupo)
+        club = grupo.club or _resolve_user_club(request.user)
+        form = GrupoForm(request.POST, instance=grupo, club=club)
         if form.is_valid():
             grupo_editado = form.save(commit=False)
-            grupo_editado.club = grupo.club or _resolve_user_club(request.user)
+            grupo_editado.club = club
             grupo_editado.save()
             return redirect("gestion_grupos")
     else:
