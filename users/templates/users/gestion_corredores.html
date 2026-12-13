@@ -11,7 +11,7 @@
 </div>
 
 {% if corredores %}
-  <div class="cards-grid list-vertical">
+  <div class="cards-grid list-vertical corredores-list">
     {% for c in corredores %}
       <div class="runner-card">
         <div class="runner-head">
@@ -54,6 +54,19 @@
     <div class="empty-title">No hay corredores registrados</div>
   </div>
 {% endif %}
+
+<style>
+  @media (min-width: 769px){
+    .cards-grid.corredores-list{
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+      gap: 20px;
+      max-width: 1000px;
+      margin-inline: auto;
+    }
+  }
+</style>
 
 <script>
 function toggleMenu(btn) {

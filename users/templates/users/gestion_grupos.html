@@ -11,9 +11,9 @@
   <a class="page-cta grupos-cta" href="{% url 'crear_grupo' %}">+ Crear grupo</a>
 </div>
 
-<div class="profile-card">
+<div class="profile-card{% if grupos %} grupos-panel{% endif %}">
   {% if grupos %}
-    <div class="cards-grid list-vertical">
+    <div class="cards-grid list-vertical grupos-list">
       {% for g in grupos %}
         <div class="runner-card">
           <div class="runner-head">
@@ -47,4 +47,38 @@
     </div>
   {% endif %}
 </div>
+
+<style>
+  @media (min-width: 769px){
+    .profile-card.grupos-panel{
+      max-width: 1000px;
+      margin-inline: auto;
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+
+    .cards-grid.grupos-list{
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .grupos-list .runner-head{
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-rows: 1fr auto;
+      align-items: start;
+      align-self: stretch;
+    }
+
+    .grupos-list .runner-info{
+      overflow-wrap: anywhere;
+    }
+
+    .grupos-list .runner-actions{
+      grid-column: 1 / -1;
+    }
+  }
+</style>
 {% endblock %}
