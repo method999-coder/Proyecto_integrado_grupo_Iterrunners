@@ -189,6 +189,14 @@
 </p>
 
 <style>
+  @media (min-width: 769px){
+    .app-home .grid-actions{
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-auto-rows: minmax(96px, 1fr);
+      max-width: 540px;
+    }
+  }
+
   .home-resources-wrap{
     margin: 10px auto 4px;
     max-width: 360px;
