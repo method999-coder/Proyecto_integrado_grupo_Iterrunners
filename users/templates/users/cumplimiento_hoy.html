@@ -13,7 +13,7 @@
   {% if not es_hoy %}(seleccionada){% endif %}
 </p>
 
-<div class="profile-card">
+<div class="profile-card cumplimiento-filtros{% if grupos_data %} cumplimiento-filtros-con-resultados{% endif %}">
   <form method="get" class="form-card form-compact">
     <div class="form-row-horizontal">
       <div class="form-field-compact">
@@ -87,7 +87,8 @@
     {% endfor %}
   </div>
 {% else %}
-  <div class="empty-state">
+  <div class="empty-state cumplimiento-hoy-sin-plan">
+    <span class="cumplimiento-hoy-icono" aria-hidden="true"></span>
     <div class="empty-title">
       {% if es_hoy %}
         No hay entrenamientos para hoy
@@ -106,6 +107,77 @@
     </p>
   </div>
 {% endif %}
+
+<style>
+  .cumplimiento-hoy-icono {
+    display: none;
+  }
+
+  @media (min-width: 769px){
+    .profile-card.cumplimiento-filtros {
+      background: transparent;
+      border: 0;
+      padding: 0;
+    }
+
+    .cumplimiento-filtros-con-resultados {
+      /* Compensa el borde y el relleno retirados para mantener la posición del listado. */
+      margin-bottom: 42px;
+    }
+
+    .cumplimiento-filtros .form-compact {
+      max-width: 900px;
+    }
+
+    .cumplimiento-filtros .form-row-horizontal {
+      display: grid;
+      grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr) auto;
+    }
+
+    .empty-state.cumplimiento-hoy-sin-plan {
+      background: transparent;
+      border: 0;
+      margin-top: 32px;
+      padding: 0;
+    }
+
+    .cumplimiento-hoy-icono {
+      display: block;
+      position: relative;
+      width: 24px;
+      height: 28px;
+      margin: 0 auto 12px;
+      border: 2px solid currentColor;
+      border-radius: 5px;
+      color: var(--energy);
+    }
+
+    .cumplimiento-hoy-icono::before,
+    .cumplimiento-hoy-icono::after {
+      content: "";
+      position: absolute;
+    }
+
+    .cumplimiento-hoy-icono::before {
+      top: -5px;
+      left: 7px;
+      width: 10px;
+      height: 6px;
+      border-radius: 2px;
+      background: currentColor;
+    }
+
+    .cumplimiento-hoy-icono::after {
+      top: 8px;
+      left: 7px;
+      width: 9px;
+      height: 5px;
+      border-left: 2px solid currentColor;
+      border-bottom: 2px solid currentColor;
+      transform: rotate(-45deg);
+    }
+  }
+</style>
 
 <script>
   (function () {
