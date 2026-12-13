@@ -9,7 +9,7 @@
   <h1>Calendarios</h1>
 </div>
 
-<div class="profile-card">
+<div class="profile-card{% if not grupo %} calendarios-inicio{% endif %}">
   <form method="get" class="form-card form-compact">
     <div class="form-row-horizontal">
       <div class="form-field-compact">
@@ -160,7 +160,8 @@
     </div>
   {% endif %}
 {% else %}
-  <div class="empty-state">
+  <div class="empty-state calendarios-inicio-ayuda">
+    <span class="calendarios-inicio-icono" aria-hidden="true"></span>
     <div class="empty-title">Selecciona un grupo y un mes</div>
     <p style="opacity:.85; margin:0;">Aquí podrás ver y editar el calendario mensual por grupo.</p>
   </div>
@@ -201,6 +202,72 @@
 </script>
 
 <style>
+  .calendarios-inicio-icono {
+    display: none;
+  }
+
+  @media (min-width: 769px){
+    .profile-card.calendarios-inicio {
+      background: transparent;
+      border: 0;
+      padding: 0;
+    }
+
+    .calendarios-inicio .form-compact {
+      max-width: 900px;
+    }
+
+    .calendarios-inicio .form-row-horizontal {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .calendarios-inicio .btn-compact {
+      grid-column: 1 / -1;
+      justify-self: center;
+      margin-top: 4px;
+    }
+
+    .empty-state.calendarios-inicio-ayuda {
+      background: transparent;
+      border: 0;
+      margin-top: 32px;
+      padding: 0;
+    }
+
+    .calendarios-inicio-icono {
+      display: block;
+      position: relative;
+      width: 28px;
+      height: 24px;
+      margin: 0 auto 12px;
+      border: 2px solid currentColor;
+      border-radius: 5px;
+      color: var(--energy);
+    }
+
+    .calendarios-inicio-icono::before,
+    .calendarios-inicio-icono::after {
+      content: "";
+      position: absolute;
+      background: currentColor;
+    }
+
+    .calendarios-inicio-icono::before {
+      top: -5px;
+      left: 6px;
+      width: 2px;
+      height: 7px;
+      box-shadow: 12px 0 currentColor;
+    }
+
+    .calendarios-inicio-icono::after {
+      top: 6px;
+      inset-inline: 0;
+      height: 2px;
+    }
+  }
+
   .cal-action-row form {
     margin: 0;
   }
