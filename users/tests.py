@@ -10,6 +10,7 @@ from django.contrib.auth.models import Group, User
 from django.core.management import call_command
 from django.test import SimpleTestCase, TestCase, override_settings
 # FIN - Probar ambos estados de Strava con configuración explícita
+from django.templatetags.static import static
 from django.urls import reverse
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
@@ -40,6 +41,16 @@ class RitmoFormTests(SimpleTestCase):
 
 
 class CriticalViewsTests(TestCase):
+	def assert_basic_csp(self, response):
+		directivas = [parte.strip() for parte in response["Content-Security-Policy"].split(";") if parte.strip()]
+		self.assertCountEqual(directivas, ["object-src 'none'", "base-uri 'none'", "frame-ancestors 'none'"])
+		self.assertNotIn("Content-Security-Policy-Report-Only", response.headers)
+
+	def assert_private_no_store(self, response):
+		directives = {directive.strip() for directive in response.get("Cache-Control", "").split(",")}
+		self.assertTrue({"no-store", "private"}.issubset(directives), directives)
+		self.assertNotIn("public", directives)
+
 	@override_settings(
 		EMAIL_BACKEND="users.email_backend.BrevoEmailBackend",
 		BREVO_API_KEY="fake-brevo-key",
@@ -70,6 +81,7 @@ class CriticalViewsTests(TestCase):
 		reset_page = self.client.get(urlsplit(reset_link).path, follow=True)
 		self.assertTemplateUsed(reset_page, "users/password_reset_confirm.html")
 		self.assertTrue(reset_page.context["validlink"])
+		self.assert_private_no_store(reset_page)
 
 	@override_settings(
 		EMAIL_BACKEND="users.email_backend.BrevoEmailBackend",
@@ -111,6 +123,80 @@ class CriticalViewsTests(TestCase):
 		club = Club.objects.create(nombre=club_name)
 		grupo = Grupo.objects.create(nombre=group_name, club=club)
 		return club, grupo
+
+	def test_csp_basica_se_aplica_a_respuestas_publicas_y_de_autenticacion(self):
+		for ruta in ("login", "password_reset", "privacy_policy", "service_worker"):
+			with self.subTest(ruta=ruta):
+				respuesta = self.client.get(reverse(ruta))
+				self.assertEqual(respuesta.status_code, 200)
+				self.assert_basic_csp(respuesta)
+
+	def test_paginas_privadas_de_los_tres_roles_usan_no_store(self):
+		_, grupo = self._create_club_and_group("Club Caché", "Grupo Caché")
+		for rol, nombre_grupo, rutas in (
+			("corredor", "Corredor", ("home", "perfil", "calendario", "estadisticas")),
+			("profesor", "Profesor", ("gestion_corredores", "gestion_calendarios", "cumplimiento_hoy")),
+			("admin", "Admin", ("administracion", "actividad_usuarios", "gestion_grupos")),
+		):
+			usuario, _ = self._create_user_with_profile(f"cache-{rol}", rol, nombre_grupo, grupo)
+			self.client.force_login(usuario)
+			for ruta in rutas:
+				with self.subTest(rol=rol, ruta=ruta):
+					respuesta = self.client.get(reverse(ruta))
+					self.assertEqual(respuesta.status_code, 200)
+					self.assert_private_no_store(respuesta)
+					self.assert_basic_csp(respuesta)
+
+	def test_autenticacion_recuperacion_y_cierre_protegen_si_no_hay_sesion(self):
+		for ruta, argumentos, estado in (
+			("login", [], 200),
+			("password_reset", [], 200),
+			("password_reset_done", [], 200),
+			("password_reset_confirm", ["MQ", "invalid-token"], 200),
+			("password_reset_complete", [], 200),
+			("cambiar_password", [], 302),
+			("strava_callback", [], 302),
+			("admin:login", [], 200),
+		):
+			with self.subTest(ruta=ruta):
+				respuesta = self.client.get(reverse(ruta, args=argumentos))
+				self.assertEqual(respuesta.status_code, estado)
+				self.assert_private_no_store(respuesta)
+
+		usuario, _ = self._create_user_with_profile("cache-logout", "corredor", "Corredor")
+		self.client.force_login(usuario)
+		respuesta = self.client.post(reverse("logout"))
+		self.assertRedirects(respuesta, reverse("login"))
+		self.assertNotIn("_auth_user_id", self.client.session)
+		self.assert_private_no_store(respuesta)
+
+	@override_settings(DEBUG=False, WHITENOISE_USE_FINDERS=True, WHITENOISE_AUTOREFRESH=True)
+	def test_recursos_publicos_conservan_sus_cabeceras_de_cache(self):
+		privacidad = self.client.get(reverse("privacy_policy"))
+		self.assertEqual(privacidad.status_code, 200)
+		self.assertNotIn("no-store", privacidad.get("Cache-Control", ""))
+
+		admin, _ = self._create_user_with_profile("cache-admin", "admin", "Admin", is_superuser=True)
+		self.client.force_login(admin)
+		respuesta = self.client.get(reverse("admin:index"))
+		self.assertEqual(respuesta.status_code, 200)
+		self.assert_private_no_store(respuesta)
+		self.assert_basic_csp(respuesta)
+
+		for recurso in ("css/style.css", "imagen/icono-192.png", "manifest.webmanifest"):
+			with self.subTest(recurso=recurso):
+				respuesta = self.client.get(static(recurso))
+				self.assertEqual(respuesta.status_code, 200)
+				self.assertIn("public", respuesta["Cache-Control"])
+				self.assertNotIn("no-store", respuesta["Cache-Control"])
+				self.assertNotIn("Content-Security-Policy", respuesta.headers)
+
+		worker = self.client.get(reverse("service_worker"))
+		self.assertContains(worker, "self.addEventListener")
+		self.assertEqual(worker["Content-Type"], "application/javascript")
+		for respuesta in (worker, self.client.get(reverse("healthcheck")), self.client.get(reverse("admin:jsi18n"))):
+			self.assertEqual(respuesta.status_code, 200)
+			self.assertNotIn("no-store", respuesta.get("Cache-Control", ""))
 
 	def test_crear_grupo_rechaza_duplicados_y_conserva_el_formulario(self):
 		club, grupo = self._create_club_and_group("Club Grupos", "Fondo Largo")
@@ -311,6 +397,7 @@ class CriticalViewsTests(TestCase):
 
 		self.assertEqual(response.status_code, 200)
 		self.assertContains(response, "Nueva contraseña temporal")
+		self.assert_private_no_store(response)
 		runner_perfil.refresh_from_db()
 		self.assertTrue(runner_perfil.must_change_password)
 		runner_user.refresh_from_db()
@@ -868,6 +955,8 @@ class CriticalViewsTests(TestCase):
 			"modalidad_ritmo": "runners",
 		}, follow=True)
 		self.assertEqual(response.status_code, 200)
+		self.assertTemplateUsed(response, "users/crear_corredor_ok.html")
+		self.assert_private_no_store(response)
 		perfil = Perfil.objects.get(usuario__username="new_runner")
 		self.assertIsNotNone(perfil.club)
 		self.assertEqual(perfil.club.id, club.id)
@@ -1057,6 +1146,8 @@ class CriticalViewsTests(TestCase):
 		response = self.client.get(reverse("strava_login"))
 
 		self.assertEqual(response.status_code, 302)
+		self.assert_private_no_store(response)
+		self.assert_basic_csp(response)
 		params = parse_qs(urlsplit(response.url).query)
 		self.assertEqual(params["redirect_uri"], ["http://localhost:8766/strava/callback/"])
 		self.assertEqual(params["state"], [self.client.session["strava_oauth_state"]])
@@ -1084,6 +1175,7 @@ class CriticalViewsTests(TestCase):
 
 		self.assertEqual(response.status_code, 302)
 		self.assertEqual(response.url, reverse("home"))
+		self.assert_private_no_store(response)
 		mock_post.assert_not_called()
 		perfil.refresh_from_db()
 		self.assertIsNone(perfil.strava_access_token)
@@ -1113,7 +1205,9 @@ class CriticalViewsTests(TestCase):
 				"access_token": "new-access", "refresh_token": "new-refresh",
 				"expires_at": 1893456000, "athlete": {"id": 400},
 			}
-			self.client.get(url, params)
+			respuesta = self.client.get(url, params)
+			self.assertRedirects(respuesta, reverse("home"), fetch_redirect_response=False)
+			self.assert_private_no_store(respuesta)
 			self.client.get(url, params)
 			post.assert_called_once()
 

@@ -15,6 +15,8 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from django.utils.csp import CSP
+
 # Usa BASE_DIR como raíz de las rutas del proyecto.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -92,6 +94,13 @@ if not DEBUG:
     SECURE_REFERRER_POLICY = "same-origin"
 
 
+SECURE_CSP = {
+    "object-src": [CSP.NONE],
+    "base-uri": [CSP.NONE],
+    "frame-ancestors": [CSP.NONE],
+}
+
+
 # Aplicaciones y middleware.
 
 INSTALLED_APPS = [
@@ -107,10 +116,12 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
+    'django.middleware.csp.ContentSecurityPolicyMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'users.middleware.PrivateResponseNoStoreMiddleware',
     'users.middleware.UpdateLastSeenMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
