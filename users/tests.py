@@ -41,6 +41,11 @@ class RitmoFormTests(SimpleTestCase):
 
 
 class CriticalViewsTests(TestCase):
+	def assert_basic_csp(self, response):
+		directivas = [parte.strip() for parte in response["Content-Security-Policy"].split(";") if parte.strip()]
+		self.assertCountEqual(directivas, ["object-src 'none'", "base-uri 'none'", "frame-ancestors 'none'"])
+		self.assertNotIn("Content-Security-Policy-Report-Only", response.headers)
+
 	def assert_private_no_store(self, response):
 		directives = {directive.strip() for directive in response.get("Cache-Control", "").split(",")}
 		self.assertTrue({"no-store", "private"}.issubset(directives), directives)
@@ -119,6 +124,13 @@ class CriticalViewsTests(TestCase):
 		grupo = Grupo.objects.create(nombre=group_name, club=club)
 		return club, grupo
 
+	def test_csp_basica_se_aplica_a_respuestas_publicas_y_de_autenticacion(self):
+		for ruta in ("login", "password_reset", "privacy_policy", "service_worker"):
+			with self.subTest(ruta=ruta):
+				respuesta = self.client.get(reverse(ruta))
+				self.assertEqual(respuesta.status_code, 200)
+				self.assert_basic_csp(respuesta)
+
 	def test_paginas_privadas_de_los_tres_roles_usan_no_store(self):
 		_, grupo = self._create_club_and_group("Club Caché", "Grupo Caché")
 		for rol, nombre_grupo, rutas in (
@@ -133,6 +145,7 @@ class CriticalViewsTests(TestCase):
 					respuesta = self.client.get(reverse(ruta))
 					self.assertEqual(respuesta.status_code, 200)
 					self.assert_private_no_store(respuesta)
+					self.assert_basic_csp(respuesta)
 
 	def test_autenticacion_recuperacion_y_cierre_protegen_si_no_hay_sesion(self):
 		for ruta, argumentos, estado in (
@@ -168,6 +181,7 @@ class CriticalViewsTests(TestCase):
 		respuesta = self.client.get(reverse("admin:index"))
 		self.assertEqual(respuesta.status_code, 200)
 		self.assert_private_no_store(respuesta)
+		self.assert_basic_csp(respuesta)
 
 		for recurso in ("css/style.css", "imagen/icono-192.png", "manifest.webmanifest"):
 			with self.subTest(recurso=recurso):
@@ -175,6 +189,7 @@ class CriticalViewsTests(TestCase):
 				self.assertEqual(respuesta.status_code, 200)
 				self.assertIn("public", respuesta["Cache-Control"])
 				self.assertNotIn("no-store", respuesta["Cache-Control"])
+				self.assertNotIn("Content-Security-Policy", respuesta.headers)
 
 		worker = self.client.get(reverse("service_worker"))
 		self.assertContains(worker, "self.addEventListener")
@@ -1132,6 +1147,7 @@ class CriticalViewsTests(TestCase):
 
 		self.assertEqual(response.status_code, 302)
 		self.assert_private_no_store(response)
+		self.assert_basic_csp(response)
 		params = parse_qs(urlsplit(response.url).query)
 		self.assertEqual(params["redirect_uri"], ["http://localhost:8766/strava/callback/"])
 		self.assertEqual(params["state"], [self.client.session["strava_oauth_state"]])
