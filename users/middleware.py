@@ -1,9 +1,34 @@
 from datetime import timedelta
 
+from django.conf import settings
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.cache import add_never_cache_headers
 
 from .models import Perfil
+
+
+class PrivateResponseNoStoreMiddleware:
+    """Evita almacenar respuestas privadas y de autenticación en la caché HTTP."""
+
+    sensitive_prefixes = ("/accounts/", "/cambiar-password/", "/strava/", "/admin/")
+    public_views = {"healthcheck", "service_worker", "admin:jsi18n"}
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        match = request.resolver_match
+        if request.path.startswith(settings.STATIC_URL) or (
+            match and match.view_name in self.public_views
+        ):
+            return response
+
+        # Estas rutas requieren protección incluso si el usuario ya cerró sesión.
+        if request.path_info.startswith(self.sensitive_prefixes) or request.user.is_authenticated:
+            add_never_cache_headers(response)
+        return response
 
 
 class UpdateLastSeenMiddleware:
